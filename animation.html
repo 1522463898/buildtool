@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>动画结构生成器 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="AnimationModule" data-page="animation" data-tab-title="动画结构生成器" data-tab-icon="fa-film">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="tool-page">
+    <div class="page-header">
+        <h1 class="page-title"><i class="fa-solid fa-film"></i> 动画结构生成器</h1>
+        <p class="page-desc">将文字/图片/视频转换为我的世界命令方块动画链，支持导出 TXT / mcstructure</p>
+    </div>
+
+    <div class="params-panel">
+        <div class="params-title">输入模式</div>
+        <div class="anim-tabs">
+            <button class="anim-tab-btn active" data-tab="text"><i class="fa-solid fa-pen-to-square"></i> 文字</button>
+            <button class="anim-tab-btn" data-tab="image"><i class="fa-solid fa-image"></i> 图片</button>
+            <button class="anim-tab-btn" data-tab="video"><i class="fa-solid fa-film"></i> 视频</button>
+        </div>
+    </div>
+
+    <!-- 文字模式 -->
+    <div class="params-panel anim-tab-pane active" id="anim-tab-text">
+        <div class="params-title">添加文字帧</div>
+        <div class="params-grid">
+            <div class="param-item" style="grid-column: span 3;">
+                <label class="param-label">帧内容（支持 § 颜色代码，如 §c红色）</label>
+                <textarea id="anim-frame-text" class="param-input" rows="3" style="width:100%;resize:vertical;font-family:monospace;" placeholder="输入要显示的文字&#10;支持 § 颜色代码"></textarea>
+            </div>
+            <div class="param-item">
+                <label class="param-label">显示宽度</label>
+                <input type="number" class="param-input" id="anim-frame-width" value="40" min="1" max="120">
+            </div>
+            <div class="param-item">
+                <label class="param-label">对齐方式</label>
+                <select class="param-select" id="anim-frame-align">
+                                        <option value="left">左对齐</option>
+                                        <option value="center" selected>居中</option>
+                                        <option value="right">右对齐</option>
+                                    </select>
+            </div>
+            <div class="param-item">
+                <label class="param-label">延迟 (tick)</label>
+                <input type="number" class="param-input" id="anim-frame-delay" value="2" min="1" max="20">
+            </div>
+        </div>
+        <div style="margin-top:15px;">
+            <button class="btn btn-primary" id="anim-add-frame-btn"><i class="fa-solid fa-plus"></i> 添加文字帧</button>
+        </div>
+    </div>
+
+    <!-- 图片模式 -->
+    <div class="params-panel anim-tab-pane" id="anim-tab-image" style="display:none;">
+        <div class="params-title">图片转动画帧</div>
+        <div id="anim-image-upload-zone">
+            <div class="upload-zone" id="anim-image-file-zone">
+                <span class="upload-zone-icon"><i class="fa-solid fa-image"></i></span>
+                <div class="upload-zone-text">点击选择或拖拽图片到此处</div>
+                <div class="upload-zone-hint">支持 JPG / PNG / GIF / WEBP</div>
+                <input type="file" id="anim-image-file" accept="image/*">
+            </div>
+        </div>
+        <div id="anim-image-preview" style="display:none;text-align:center;margin:10px 0;">
+            <img id="anim-preview-img" style="max-width:100%;max-height:200px;border-radius:8px;">
+            <div style="margin-top:10px;">
+                <button class="btn btn-secondary" id="anim-clear-image-btn">清除图片</button>
+            </div>
+        </div>
+        <div class="params-grid">
+            <div class="param-item">
+                <label class="param-label">输出宽度</label>
+                <input type="number" class="param-input" id="anim-img-width" value="40" min="8" max="128">
+            </div>
+            <div class="param-item">
+                <label class="param-label">输出高度</label>
+                <input type="number" class="param-input" id="anim-img-height" value="40" min="8" max="64">
+            </div>
+            <div class="param-item">
+                <label class="param-label">颜色模式</label>
+                <select class="param-select" id="anim-img-color-mode">
+                                        <option value="mc" selected>MC 原版颜色</option>
+                                        <option value="ascii">ASCII 字符</option>
+                                        <option value="bw">黑白方块</option>
+                                        <option value="braille">点阵图盲符号</option>
+                                    </select>
+            </div>
+            <div class="param-item">
+                <label class="param-label">每帧延迟 (tick)</label>
+                <input type="number" class="param-input" id="anim-img-delay" value="3" min="1" max="20">
+            </div>
+        </div>
+        <div style="margin-top:15px;">
+            <button class="btn btn-primary" id="anim-convert-image-btn"><i class="fa-solid fa-palette"></i> 转换图片为动画帧</button>
+        </div>
+    </div>
+
+    <!-- 视频模式 -->
+    <div class="params-panel anim-tab-pane" id="anim-tab-video" style="display:none;">
+        <div class="params-title">视频转动画帧</div>
+        <div id="anim-video-upload-zone">
+            <div class="upload-zone" id="anim-video-file-zone">
+                <span class="upload-zone-icon"><i class="fa-solid fa-film"></i></span>
+                <div class="upload-zone-text">点击选择或拖拽视频到此处</div>
+                <div class="upload-zone-hint">支持 MP4 / WebM</div>
+                <input type="file" id="anim-video-file" accept="video/*">
+            </div>
+        </div>
+        <div id="anim-video-preview" style="display:none;text-align:center;margin:10px 0;">
+            <video id="anim-preview-video" style="max-width:100%;max-height:200px;border-radius:8px;" controls></video>
+            <div style="margin-top:10px;">
+                <button class="btn btn-secondary" id="anim-clear-video-btn">清除视频</button>
+            </div>
+        </div>
+        <div class="params-grid">
+            <div class="param-item">
+                <label class="param-label">输出宽度</label>
+                <input type="number" class="param-input" id="anim-vid-width" value="40" min="16" max="80">
+            </div>
+            <div class="param-item">
+                <label class="param-label">输出高度</label>
+                <input type="number" class="param-input" id="anim-vid-height" value="40" min="16" max="40">
+            </div>
+            <div class="param-item">
+                <label class="param-label">颜色模式</label>
+                <select class="param-select" id="anim-vid-color-mode">
+                                        <option value="mc" selected>MC 原版颜色</option>
+                                        <option value="ascii">ASCII 字符</option>
+                                        <option value="bw">黑白方块</option>
+                                        <option value="braille">点阵图盲符号</option>
+                                    </select>
+            </div>
+            <div class="param-item">
+                <label class="param-label">命令最大条数</label>
+                <input type="number" class="param-input" id="anim-max-frames" value="120" min="10" max="200">
+            </div>
+            <div class="param-item">
+                <label class="param-label">每帧延迟 (tick)</label>
+                <input type="number" class="param-input" id="anim-vid-delay" value="2" min="1" max="10">
+            </div>
+        </div>
+        <div id="anim-video-progress" style="display:none;margin:10px 0;">
+            <div style="height:6px;background:var(--mc-bg-darker);border:1px solid var(--mc-stone);border-radius:0;overflow:hidden;">
+                <div id="anim-video-progress-fill" style="height:100%;background:linear-gradient(90deg, var(--mc-diamond), var(--mc-gold));width:0%;transition:width 0.3s;"></div>
+            </div>
+        </div>
+        <div style="margin-top:15px;">
+            <button class="btn btn-primary" id="anim-convert-video-btn"><i class="fa-solid fa-film"></i> 转换视频为动画帧</button>
+        </div>
+    </div>
+
+    <!-- 帧列表 -->
+    <div class="params-panel">
+        <div class="params-title"><i class="fa-solid fa-film"></i> 动画帧列表 <span class="anim-badge" id="anim-frame-count">0</span></div>
+        <div id="anim-frame-list" class="anim-frame-list"><div style="text-align:center;color:var(--mc-text-dim);padding:20px;">暂无帧，请添加文字帧或上传图片/视频</div></div>
+        <div class="params-grid" style="margin-top:15px;">
+            <div class="param-item">
+                <label class="param-label"><i class="fa-solid fa-bullseye"></i> 目标玩家</label>
+                <input type="text" class="param-input" id="anim-player-target" value="@a">
+            </div>
+            <div class="param-item">
+                <label class="param-label"><i class="fa-solid fa-chart-simple"></i> 显示位置</label>
+                <select class="param-select" id="anim-display-mode">
+                                        <option value="actionbar">actionbar</option>
+                                        <option value="title">title</option>
+                                        <option value="subtitle">subtitle</option>
+                                    </select>
+            </div>
+            <div class="param-item">
+                <label class="param-label"><i class="fa-solid fa-box"></i> 输出格式</label>
+                <select class="param-select" id="anim-format">
+                                        <option value="txt" selected>TXT 命令列表 (推荐)</option>
+                                        <option value="mcstructure">mcstructure (含命令方块)</option>
+                                    </select>
+            </div>
+            <div class="param-item">
+                <label class="param-label"><i class="fa-solid fa-ruler"></i> X轴长度 (方块)</label>
+                <input type="number" class="param-input" id="anim-x-length" value="16" min="1" max="256" step="1">
+            </div>
+            <div class="param-item">
+                <label class="param-label"><i class="fa-solid fa-ruler"></i> Z轴长度 (方块)</label>
+                <input type="number" class="param-input" id="anim-z-length" value="16" min="1" max="256" step="1">
+            </div>
+        </div>
+        <div class="anim-note">
+            <i class="fa-solid fa-screwdriver-wrench"></i> 命令方块链设置：第1个为脉冲命令方块(command_block)，后续为连锁命令方块(chain_command_block)，无条件<br>
+            <i class="fa-solid fa-arrows-rotate"></i> 方向自动换行：命令方块按 X-Z 平面蛇形排列，自动计算朝向（与 MIDI 转换器相同）<br>
+            <i class="fa-solid fa-pen-to-square"></i> 指令格式：execute as @a at @s run titleraw @s &lt;display&gt; {"rawtext":[{"text":"..."}]}
+        </div>
+        <div style="margin-top:15px;">
+            <button class="btn btn-primary" id="anim-export-btn"><i class="fa-solid fa-download"></i> 导出文件</button>
+        </div>
+    </div>
+
+    <div class="result-area" id="anim-result"></div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="lib/FileSaver.js"></script>
+<script src="js/animation.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

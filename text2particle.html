@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>文字粒子画 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="Text2ParticleModule" data-page="text2particle" data-tab-title="文字粒子画" data-tab-icon="fa-wand-magic-sparkles">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="tool-page">
+    <div class="page-header">
+        <h1 class="page-title">文字粒子画</h1>
+        <p class="page-desc">将输入的文字渲染到画布，提取非透明像素位置生成基岩版 particle 命令，打包为 mcpack 行为包。支持自定义字体、空心描边、按行切分、叠加渲染、粒子 ID 和坐标偏移。</p>
+    </div>
+
+    <div class="params-panel">
+        <div class="params-title">文本输入</div>
+        <textarea id="t2p-text" class="param-input" placeholder="在此处输入文本，支持多行（回车换行）" style="width:100%;min-height:100px;font-size:14px;font-family:inherit;resize:vertical;">MC建筑工具箱</textarea>
+    </div>
+
+    <div class="params-panel">
+        <div class="params-title">渲染参数</div>
+        <div class="params-grid">
+            <div class="param-item">
+                <label class="param-label">画布 X 轴宽度 (px)</label>
+                <div class="param-range-row">
+                    <input type="range" id="t2p-sx-range" min="1" max="2048" step="1" value="256">
+                    <input type="number" class="param-input" id="t2p-sx" min="1" max="2048" step="1" value="256" style="width:80px;">
+                </div>
+            </div>
+            <div class="param-item">
+                <label class="param-label">画布 Y 轴长度 (px)</label>
+                <div class="param-range-row">
+                    <input type="range" id="t2p-sy-range" min="1" max="2048" step="1" value="256">
+                    <input type="number" class="param-input" id="t2p-sy" min="1" max="2048" step="1" value="256" style="width:80px;">
+                </div>
+            </div>
+
+            <div class="param-item" style="grid-column:1/-1;">
+                <label class="param-label">字体 (CSS font 字符串)</label>
+                <input type="text" class="param-input" id="t2p-font" value="bold 36px 黑体" style="width:100%;">
+                <div class="param-hint">例如：bold 48px 微软雅黑 / 36px sans-serif / italic 28px 宋体</div>
+            </div>
+
+            <div class="param-item">
+                <label class="param-label">渲染模式</label>
+                <select class="param-select" id="t2p-stroke">
+                                        <option value="0" selected>实心文字 (fillText)</option>
+                                        <option value="1">空心描边 (strokeText)</option>
+                                    </select>
+            </div>
+            <div class="param-item">
+                <label class="param-label">多行处理</label>
+                <select class="param-select" id="t2p-multiline">
+                                        <option value="single" selected>合并为单画布</option>
+                                        <option value="overlay">叠加渲染</option>
+                                        <option value="perline">按行切分到独立 function</option>
+                                    </select>
+                <div class="param-hint">perline 模式下每行生成单独 .mcfunction 文件</div>
+            </div>
+
+            <div class="param-item">
+                <label class="param-label">单行高度 (px)</label>
+                <input type="number" class="param-input" id="t2p-lineh" min="1" max="32768" step="1" value="38" style="width:100%;">
+                <div class="param-hint">perline 模式下每行的画布高度</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="params-panel">
+        <div class="params-title">命令参数</div>
+        <div class="params-grid">
+            <div class="param-item">
+                <label class="param-label">粒子 ID</label>
+                <input type="text" class="param-input" id="t2p-pid" value="minecraft:balloon_gas_particle" style="width:100%;">
+                <div class="param-hint">基岩版粒子标识符</div>
+            </div>
+            <div class="param-item">
+                <label class="param-label">坐标缩放 (每像素对应的游戏距离)</label>
+                <input type="number" class="param-input" id="t2p-offset" min="0.01" max="10" step="0.01" value="0.5" style="width:100%;">
+                <div class="param-hint">粒子间距 = 像素坐标 × 此值</div>
+            </div>
+
+            <div class="param-item">
+                <label class="param-label">坐标模式</label>
+                <select class="param-select" id="t2p-relpos">
+                                        <option value="abs" selected>绝对坐标</option>
+                                        <option value="rel">相对坐标 (~ 前缀)</option>
+                                    </select>
+            </div>
+            <div class="param-item">
+                <label class="param-label">Y 轴翻转</label>
+                <select class="param-select" id="t2p-flip">
+                                        <option value="1" selected>翻转 (画布 Y 向下 → 游戏 Y 向上)</option>
+                                        <option value="0">不翻转</option>
+                                    </select>
+                <div class="param-hint">默认翻转，使文字在游戏中正立显示</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top:20px;">
+        <button class="btn btn-primary" id="t2p-preview-btn"><i class="fa-solid fa-eye"></i> 预览渲染效果</button>
+        <button class="btn btn-primary" id="t2p-convert-btn" style="margin-left:10px;display:none;"><i class="fa-solid fa-box"></i> 生成 particle 命令并下载</button>
+    </div>
+
+    <div class="params-panel" id="t2p-preview-panel" style="display:none;">
+        <div class="params-title">渲染预览（白色为将生成粒子的位置）</div>
+        <canvas id="t2p-canvas" style="max-width:100%;border:1px solid var(--mc-border);background:#000;"></canvas>
+    </div>
+
+    <div class="result-area" id="t2p-result"></div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="lib/FileSaver.js"></script>
+<script src="js/text2particle.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

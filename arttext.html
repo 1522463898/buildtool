@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>艺术字转换 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="ArtTextModule" data-page="arttext" data-tab-title="艺术字转换" data-tab-icon="fa-font">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="tool-page">
+    <div class="page-header">
+        <h1 class="page-title">艺术字转换</h1>
+        <p class="page-desc">把字母数字转成游戏里能用的艺术字</p>
+    </div>
+
+    <style>
+    /* 艺术字转换（自包含样式） */
+    .at-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: var(--shadow-sm);
+        transition: background-color 0.3s var(--bezier), border-color 0.3s var(--bezier);
+    }
+    .at-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .at-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-secondary);
+    }
+    .at-select {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--bg-card);
+        color: var(--text-primary);
+        font-size: 15px;
+        font-family: inherit;
+        cursor: pointer;
+        transition: border-color 0.3s var(--bezier), box-shadow 0.3s var(--bezier);
+    }
+    .at-select:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .at-textarea {
+        width: 100%;
+        min-height: 160px;
+        padding: 14px 15px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-primary);
+        font-size: 15px;
+        font-family: inherit;
+        line-height: 1.6;
+        resize: none;
+        transition: border-color 0.3s var(--bezier), box-shadow 0.3s var(--bezier);
+    }
+    .at-textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .at-textarea::placeholder {
+        color: var(--text-tertiary);
+    }
+    .at-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        padding-top: 2px;
+    }
+    .at-tip {
+        margin-right: auto;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+    .at-tip.at-tip-ok {
+        color: #38a85c;
+    }
+    .at-tip.at-tip-err {
+        color: #dd5252;
+    }
+    .at-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 38px;
+        padding: 0 20px;
+        border: none;
+        border-radius: 8px;
+        background: var(--text-primary);
+        color: var(--bg-card);
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: opacity 0.3s var(--bezier), transform 0.15s var(--bezier);
+    }
+    .at-btn:hover {
+        opacity: 0.85;
+    }
+    .at-btn:active {
+        transform: scale(0.97);
+    }
+    @media (max-width: 640px) {
+        .at-panel {
+            padding: 12px;
+            gap: 12px;
+        }
+        .at-actions {
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .at-tip {
+            flex-basis: 100%;
+            text-align: center;
+            margin-right: 0;
+        }
+        .at-btn {
+            padding: 0 16px;
+        }
+        .at-textarea {
+            padding: 12px;
+            min-height: 120px;
+        }
+    }
+    </style>
+
+    <div class="at-panel">
+        <div class="at-field">
+            <label class="at-label" for="at-mode">转换模式</label>
+            <select class="at-select" id="at-mode">
+                                <option value="fullwidth" selected>标准艺术字</option>
+                                <option value="superscript">上角标</option>
+                                <option value="subscript">下角标</option>
+                                <option value="latin">类拉丁文</option>
+                            </select>
+        </div>
+
+        <textarea id="at-input" class="at-textarea" placeholder="在此输入需要转换的文本..." spellcheck="false" autocomplete="off"></textarea>
+
+        <div class="at-actions">
+            <span class="at-tip" id="at-tip"></span>
+            <button type="button" class="at-btn" id="at-convert-btn"><i class="fa-solid fa-right-left"></i>转换</button>
+            <button type="button" class="at-btn" id="at-copy-btn"><i class="fa-solid fa-copy"></i>复制</button>
+            <button type="button" class="at-btn" id="at-clear-btn"><i class="fa-solid fa-trash-can"></i>清空</button>
+        </div>
+    </div>
+
+    <div class="at-panel">
+        <textarea id="at-output" class="at-textarea" placeholder="转换结果将显示在这里..." spellcheck="false" readonly></textarea>
+    </div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="js/arttext.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

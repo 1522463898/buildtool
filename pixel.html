@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>图片转像素画 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="PixelModule" data-page="pixel" data-tab-title="图片转像素画" data-tab-icon="fa-palette">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+            <div class="tool-page">
+                <div class="page-header">
+                    <h1 class="page-title">图片转像素画</h1>
+                    <p class="page-desc">将 PNG / JPG / BMP 图片转换为我的世界方块像素画，支持自定义方块选择、颜色模式、抖动算法，可导出 JSON 或 Litematic 投影文件</p>
+                </div>
+
+                <div id="pixel-upload-zone">
+                    <div class="upload-zone" id="pixel-file-zone">
+                        <span class="upload-zone-icon"><i class="fa-solid fa-image"></i></span>
+                        <div class="upload-zone-text">点击选择或拖拽图片到此处</div>
+                        <div class="upload-zone-hint">支持 PNG / JPG / BMP 格式</div>
+                        <input type="file" id="pixel-file" accept="image/png,image/jpeg,image/bmp,.png,.jpg,.jpeg,.bmp">
+                    </div>
+                </div>
+
+                <div id="pixel-file-info"></div>
+
+                <div class="params-panel" id="pixel-params" style="display:none;">
+                    <div class="params-title">转换设置</div>
+                    <div class="params-grid">
+                        <div class="param-item">
+                            <label class="param-label">单位</label>
+                            <select class="param-select" id="pixel-unit">
+                                <option value="block">方块</option>
+                                <option value="chunk">区块 (16×16)</option>
+                                <option value="map">地图画 (128×128)</option>
+                            </select>
+                            <div id="pixel-unit-hint" style="font-size:11px;color:#9ca3af;margin-top:4px;">1 方块 = 1 像素</div>
+                        </div>
+                        <div class="param-item">
+                            <label class="param-label">投影平面 (轴向)</label>
+                            <select class="param-select" id="pixel-plane">
+                                <option value="xz" selected>XZ 地面 (水平铺设)</option>
+                                <option value="xy">XY 立面 (南北朝向)</option>
+                                <option value="yz">YZ 立面 (东西朝向)</option>
+                            </select>
+                        </div>
+                        <div class="param-item">
+                            <label class="param-label">缩放模式</label>
+                            <select class="param-select" id="pixel-scale-mode">
+                                <option value="proportional" selected>按比例 (Z 轴=0 时自动)</option>
+                                <option value="stretch">强制拉伸 (填满 X×Z)</option>
+                            </select>
+                        </div>
+                        <div class="param-item">
+                            <label class="param-label" id="pixel-axis1-label">X 轴长度</label>
+                            <input type="number" class="param-input" id="pixel-width-num" min="1" value="64" style="max-width:160px;">
+                        </div>
+                        <div class="param-item">
+                            <label class="param-label" id="pixel-axis2-label">Z 轴长度 (0=等比)</label>
+                            <input type="number" class="param-input" id="pixel-height-num" min="0" value="0" style="max-width:160px;">
+                        </div>
+                        <div class="param-item">
+                            <label class="param-label">抖动算法</label>
+                            <select class="param-select" id="pixel-dither">
+                                <option value="none">无 (None)</option>
+                                <option value="floyd">Floyd-Steinberg</option>
+                            </select>
+                        </div>
+                        <div class="param-item">
+                            <label class="param-label">输出格式</label>
+                            <select class="param-select" id="pixel-format">
+                                <option value="fuhong">FuHongBuild</option>
+                                <option value="sheep">小绵羊 (Sheep)</option>
+                                <option value="rebirth">原版JSON</option>
+                                <option value="litematic">Litematic 投影</option>
+                            </select>
+                        </div>
+                        <div class="param-item">
+                            <label class="param-label">颜色模式</label>
+                            <select class="param-select" id="pixel-color-mode">
+                                <option value="normal">普通色 (normal)</option>
+                                <option value="low">阴影色 (low)</option>
+                                <option value="high">高光色 (high)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+                        <button class="btn btn-primary" id="pixel-convert-btn"><i class="fa-solid fa-palette"></i> 生成像素画</button>
+                        <button class="btn btn-secondary" id="pixel-preview-btn"><i class="fa-solid fa-eye"></i> 刷新预览</button>
+                    </div>
+                </div>
+
+                <div class="params-panel" id="pixel-blocks-panel" style="display:none;margin-top:16px;">
+                    <div class="params-title" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;" id="pixel-blocks-header">
+                        <span>方块选择 <span id="pixel-blocks-count" style="font-weight:normal;color:var(--mc-text-dim);font-size:11px;margin-left:6px;">(默认 16 色混凝土)</span></span>
+                        <span id="pixel-blocks-toggle" style="font-size:11px;color:var(--mc-text-dim);transition:transform .2s;">展开 ▶</span>
+                    </div>
+                    <div id="pixel-blocks-summary-bar" style="display:none;margin-top:12px;padding:8px 4px;align-items:center;gap:16px;flex-wrap:wrap;">
+                        <span class="px-link px-link-ok" id="pixel-blocks-all">全选</span>
+                        <span class="px-link-divide">|</span>
+                        <span class="px-link px-link-no" id="pixel-blocks-none">全不选</span>
+                        <span class="px-link-divide">|</span>
+                        <span class="px-link px-link-info" id="pixel-blocks-concrete">仅混凝土</span>
+                        <span id="pixel-blocks-summary" style="margin-left:auto;font-size:12px;color:var(--mc-text-dim);">已选 0 个</span>
+                    </div>
+                    <div id="pixel-blocks-body" style="display:none;margin-top:8px;"></div>
+                </div>
+
+                <div class="canvas-preview" id="pixel-preview" style="display:none;">
+                    <div class="preview-label" id="pixel-preview-label">像素化预览</div>
+                    <canvas id="pixel-canvas"></canvas>
+                </div>
+
+                <div class="result-area" id="pixel-result"></div>
+            </div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="data/pixel-categories.js"></script>
+<script src="lib/pixel_engine.js"></script>
+<script src="lib/palettes.js"></script>
+<script src="lib/FileSaver.js"></script>
+<script src="lib/brotli-js.js"></script>
+<script src="js/convert-core.js"></script>
+<script src="js/pixel.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

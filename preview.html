@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>建筑预览器 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="PreviewModule" data-page="preview" data-tab-title="建筑预览器" data-tab-icon="fa-cube">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="tool-page">
+    <div class="page-header">
+        <h1 class="page-title"><i class="fa-solid fa-cube"></i> 建筑预览器</h1>
+        <p class="page-desc">上传建筑结构文件，3D 实时预览（鼠标拖动旋转 / 滚轮缩放 / 右键平移）。使用材质包真实贴图，支持方块顶/侧/底三面贴图自动映射。可导出含 3D + 四方向视图的预览图片（PNG）。支持 mcstructure / bdx / schem / schematic / litematic / nbt / 三种 JSON 格式。</p>
+    </div>
+
+    <div class="sub-tabs">
+        <button class="sub-tab active" data-tab="single"><i class="fa-solid fa-image"></i> 单文件预览</button>
+        <button class="sub-tab" data-tab="batch"><i class="fa-solid fa-box"></i> 批量导出</button>
+    </div>
+
+    <div id="pv-content-wrap">
+        <!-- 单文件预览面板（页签切换由 js/preview.js 控制容器显隐） -->
+        <div id="pv-panel-single">
+            <div id="pv-upload-zone">
+                <div class="upload-zone" id="pv-file-zone">
+                    <span class="upload-zone-icon"><i class="fa-solid fa-cube"></i></span>
+                    <div class="upload-zone-text">点击选择或拖拽建筑结构文件到此处</div>
+                    <div class="upload-zone-hint">mcstructure / bdx / schem / litematic / nbt / FuHongBuild / 小绵羊 / 原版 JSON</div>
+                    <input type="file" id="pv-file" accept=".mcstructure,.bdx,.schem,.schematic,.litematic,.nbt,.json">
+                </div>
+            </div>
+
+            <div id="pv-file-info"></div>
+
+            <div class="params-panel" id="pv-toolbar" style="display:none;">
+                <div class="params-title">预览控制</div>
+                <div class="pv-stats" id="pv-stats">-</div>
+                <div class="pv-hint" id="pv-hint">
+                    <span><i class="fa-solid fa-computer-mouse"></i> 左键拖动旋转</span>
+                    <span><i class="fa-solid fa-scroll"></i> 滚轮缩放</span>
+                    <span><i class="fa-solid fa-computer-mouse"></i> 右键拖动平移</span>
+                </div>
+
+                <div class="pv-toolbar-row">
+                    <div class="pv-toolbar-group">
+                        <div class="pv-group-label">视角</div>
+                        <button class="btn btn-secondary" id="pv-iso"><i class="fa-solid fa-ruler"></i> 等距</button>
+                        <button class="btn btn-secondary" id="pv-front"><i class="fa-solid fa-square"></i> 前视</button>
+                        <button class="btn btn-secondary" id="pv-side"><i class="fa-solid fa-arrow-right"></i> 侧视</button>
+                        <button class="btn btn-secondary" id="pv-top"><i class="fa-solid fa-arrow-up"></i> 顶视</button>
+                        <button class="btn btn-secondary" id="pv-reset"><i class="fa-solid fa-bullseye"></i> 适配</button>
+                    </div>
+                    <div class="pv-toolbar-group">
+                        <div class="pv-group-label">显示</div>
+                        <button class="btn btn-secondary" id="pv-toggle-edges"><i class="fa-solid fa-square"></i> 描边</button>
+                        <button class="btn btn-secondary" id="pv-toggle-axes"><i class="fa-solid fa-crosshairs"></i> 坐标</button>
+                        <button class="btn btn-secondary" id="pv-toggle-rotate"><i class="fa-solid fa-arrows-rotate"></i> 自动旋转</button>
+                    </div>
+                </div>
+
+                <div class="pv-toolbar-row">
+                    <button class="btn btn-primary" id="pv-export-png"><i class="fa-solid fa-camera"></i> 导出预览图片（含四视图）</button>
+                </div>
+            </div>
+
+            <div class="pv-canvas-wrap" id="pv-canvas-wrap" style="display:none;">
+                <div id="pv-three-container" class="pv-three-container"></div>
+            </div>
+
+            <div class="result-area" id="pv-result"></div>
+        </div>
+
+        <!-- 批量导出面板（初始隐藏） -->
+        <div id="pv-panel-batch" style="display:none;">
+            <div class="params-panel">
+                <div class="params-title">批量上传建筑文件</div>
+                <div class="upload-zone" id="pv-batch-zone">
+                    <span class="upload-zone-icon"><i class="fa-solid fa-box"></i></span>
+                    <div class="upload-zone-text">点击选择或拖拽多个建筑文件到此处（无数量限制）</div>
+                    <div class="upload-zone-hint">支持 mcstructure / bdx / schem / schematic / litematic / nbt / JSON，可一次选择多个文件</div>
+                    <input type="file" id="pv-batch-input" accept=".mcstructure,.bdx,.schem,.schematic,.litematic,.nbt,.json" multiple style="display:none;">
+                </div>
+            </div>
+
+            <div class="params-panel" id="pv-batch-list-panel" style="display:none;">
+                <div class="params-title">文件列表 <span class="anim-badge" id="pv-batch-count">0</span></div>
+                <div id="pv-batch-list" class="anim-frame-list"></div>
+                <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <button class="btn btn-primary" id="pv-batch-export-all"><i class="fa-solid fa-camera"></i> 一键导出所有预览图片</button>
+                    <button class="btn btn-secondary" id="pv-batch-clear"><i class="fa-solid fa-trash"></i> 清空列表</button>
+                </div>
+            </div>
+
+            <div class="result-area" id="pv-batch-result"></div>
+        </div>
+    </div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="data/textures.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/FileSaver.js"></script>
+<script src="lib/zlib.js"></script>
+<script src="lib/nbt.js"></script>
+<script src="lib/brotli-js.js"></script>
+<script src="js/convert-core.js"></script>
+<script src="js/json-convert.js"></script>
+<script src="js/preview.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

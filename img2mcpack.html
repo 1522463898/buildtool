@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>图片转 mcpack - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="Img2McpackModule" data-page="img2mcpack" data-tab-title="图片转 mcpack" data-tab-icon="fa-image">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="tool-page">
+    <div class="page-header">
+        <h1 class="page-title">图片转 mcpack</h1>
+        <p class="page-desc">将图片每个像素映射为最接近颜色的我的世界方块，生成 setblock 命令并打包为 mcpack 行为包。支持 JE/BE 双平台、RGB 通道权重调节、色差惩罚、分块切分、相对/绝对坐标、引导传送命令。</p>
+    </div>
+
+    <div id="i2m-upload-zone">
+        <div class="upload-zone" id="i2m-file-zone">
+            <span class="upload-zone-icon"><i class="fa-solid fa-image"></i></span>
+            <div class="upload-zone-text">点击选择或拖拽图片到此处</div>
+            <div class="upload-zone-hint">支持 PNG / JPG / GIF / BMP 等所有浏览器支持的图片格式</div>
+            <input type="file" id="i2m-file" accept="image/*">
+        </div>
+    </div>
+
+    <div id="i2m-file-info"></div>
+
+    <div class="params-panel">
+        <div class="params-title">图片信息</div>
+        <div id="i2m-img-info" style="color:var(--mc-text-dim);">未上传图片</div>
+    </div>
+
+    <div class="params-panel">
+        <div class="params-title">转换参数</div>
+        <div class="params-grid">
+            <div class="param-item">
+                <label class="param-label">命令平台</label>
+                <select class="param-select" id="i2m-platform">
+                                        <option value="BE" selected>基岩版 (mcpack 行为包)</option>
+                                        <option value="JE">Java版 (单独 mcfunction 文件)</option>
+                                    </select>
+            </div>
+            <div class="param-item">
+                <label class="param-label">距离计算模式</label>
+                <select class="param-select" id="i2m-fitmode">
+                                        <option value="sqr" selected>平方差 (推荐)</option>
+                                        <option value="abs">绝对值差</option>
+                                    </select>
+            </div>
+
+            <div class="param-item">
+                <label class="param-label">红色差值权重</label>
+                <div class="param-range-row">
+                    <input type="range" id="i2m-rw-range" min="0" max="10" step="0.01" value="1">
+                    <input type="number" class="param-input" id="i2m-rw" min="0" max="10" step="0.01" value="1" style="width:70px;">
+                </div>
+            </div>
+            <div class="param-item">
+                <label class="param-label">绿色差值权重</label>
+                <div class="param-range-row">
+                    <input type="range" id="i2m-gw-range" min="0" max="10" step="0.01" value="1">
+                    <input type="number" class="param-input" id="i2m-gw" min="0" max="10" step="0.01" value="1" style="width:70px;">
+                </div>
+            </div>
+            <div class="param-item">
+                <label class="param-label">蓝色差值权重</label>
+                <div class="param-range-row">
+                    <input type="range" id="i2m-bw-range" min="0" max="10" step="0.01" value="1">
+                    <input type="number" class="param-input" id="i2m-bw" min="0" max="10" step="0.01" value="1" style="width:70px;">
+                </div>
+            </div>
+            <div class="param-item">
+                <label class="param-label">色差惩罚权重</label>
+                <div class="param-range-row">
+                    <input type="range" id="i2m-ca-range" min="0" max="10" step="0.01" value="1">
+                    <input type="number" class="param-input" id="i2m-ca" min="0" max="10" step="0.01" value="1" style="width:70px;">
+                </div>
+                <div class="param-hint">越大越优先色相匹配的方块</div>
+            </div>
+
+            <div class="param-item">
+                <label class="param-label">红色缩放 (%)</label>
+                <div class="param-range-row">
+                    <input type="range" id="i2m-rs-range" min="0" max="200" step="1" value="100">
+                    <input type="number" class="param-input" id="i2m-rs" min="0" max="200" step="1" value="100" style="width:70px;">
+                </div>
+            </div>
+            <div class="param-item">
+                <label class="param-label">绿色缩放 (%)</label>
+                <div class="param-range-row">
+                    <input type="range" id="i2m-gs-range" min="0" max="200" step="1" value="100">
+                    <input type="number" class="param-input" id="i2m-gs" min="0" max="200" step="1" value="100" style="width:70px;">
+                </div>
+            </div>
+            <div class="param-item">
+                <label class="param-label">蓝色缩放 (%)</label>
+                <div class="param-range-row">
+                    <input type="range" id="i2m-bs-range" min="0" max="200" step="1" value="100">
+                    <input type="number" class="param-input" id="i2m-bs" min="0" max="200" step="1" value="100" style="width:70px;">
+                </div>
+            </div>
+
+            <div class="param-item">
+                <label class="param-label">分块宽度 X (方块数)</label>
+                <input type="number" class="param-input" id="i2m-xrange" min="1" max="4096" value="16" style="width:100%;">
+                <div class="param-hint">每个 mcfunction 文件覆盖的 X 轴方块数</div>
+            </div>
+            <div class="param-item">
+                <label class="param-label">分块长度 Z (方块数)</label>
+                <input type="number" class="param-input" id="i2m-yrange" min="1" max="4096" value="16" style="width:100%;">
+                <div class="param-hint">每个 mcfunction 文件覆盖的 Z 轴方块数</div>
+            </div>
+
+            <div class="param-item">
+                <label class="param-label">坐标模式</label>
+                <select class="param-select" id="i2m-relpos">
+                                        <option value="abs" selected>绝对坐标</option>
+                                        <option value="rel">相对坐标 (~ 前缀)</option>
+                                    </select>
+            </div>
+            <div class="param-item">
+                <label class="param-label">引导传送命令</label>
+                <select class="param-select" id="i2m-guide">
+                                        <option value="0" selected>不生成</option>
+                                        <option value="1">生成 tp+say 引导</option>
+                                    </select>
+                <div class="param-hint">每个 function 末尾追加 tp 和 say 提示</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top:20px;">
+        <button class="btn btn-primary" id="i2m-convert-btn"><i class="fa-solid fa-arrows-rotate"></i> 预览转换效果</button>
+        <button class="btn btn-primary" id="i2m-download-btn" style="margin-left:10px;display:none;"><i class="fa-solid fa-box"></i> 下载 mcpack / mcfunction</button>
+    </div>
+
+    <div class="params-panel" id="i2m-preview-panel" style="display:none;">
+        <div class="params-title">预览对比</div>
+        <div style="display:flex;flex-wrap:wrap;gap:20px;">
+            <div>
+                <div class="param-hint" style="margin-bottom:5px;">原图</div>
+                <canvas id="i2m-canvas-orig" style="max-width:100%;border:1px solid var(--mc-border);background:#000;"></canvas>
+            </div>
+            <div>
+                <div class="param-hint" style="margin-bottom:5px;">方块色预览</div>
+                <canvas id="i2m-canvas-conv" style="max-width:100%;border:1px solid var(--mc-border);background:#000;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="result-area" id="i2m-result"></div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="lib/FileSaver.js"></script>
+<script src="js/img2mcpack.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

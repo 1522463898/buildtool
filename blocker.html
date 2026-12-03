@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>请使用浏览器打开 · 引导页</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        .unqq-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+            background: radial-gradient(circle at 20% 30%, #050508, #000000);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 动态扫描线 + 光斑背景 */
+        .unqq-container::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 30% 40%, rgba(0, 210, 255, 0.12) 1.5px, transparent 1.5px),
+                repeating-linear-gradient(45deg, rgba(0, 255, 255, 0.02) 0px, rgba(0, 255, 255, 0.02) 2px, transparent 2px, transparent 8px);
+            background-size: 40px 40px, 16px 16px;
+            pointer-events: none;
+            z-index: 0;
+            animation: subtleDrift 20s infinite alternate;
+        }
+
+        .unqq-container::after {
+            content: '';
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            top: -25%;
+            left: -25%;
+            background: radial-gradient(ellipse at 40% 50%, rgba(0, 180, 255, 0.1), transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+            animation: auraPulse 8s ease-in-out infinite;
+        }
+
+        @keyframes subtleDrift {
+            0% { background-position: 0 0, 0 0; }
+            100% { background-position: 30px 30px, 10px 10px; }
+        }
+        @keyframes auraPulse {
+            0% { opacity: 0.4; transform: scale(1);}
+            100% { opacity: 1; transform: scale(1.08);}
+        }
+
+        .unqq-header, .unqq-content, .unqq-footer {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+        }
+
+        /* 头部区域 */
+        .unqq-header {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeGlow 0.8s ease-out forwards;
+        }
+
+        .unqq-icon {
+            width: 90px;
+            height: 90px;
+            margin: 0 auto 1.2rem;
+            background: rgba(0, 8, 18, 0.7);
+            backdrop-filter: blur(16px);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            position: relative;
+            overflow: visible;
+        }
+
+        .unqq-icon::before {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            background: conic-gradient(from 0deg, #FFB7B2, #FFDAC1, #E2F0CB, #B5EAD7, #C7CEEA, #FFB7B2);
+            border-radius: 30px;
+            z-index: -1;
+            animation: spinBorder 3s linear infinite;
+            opacity: 0.9;
+        }
+
+        .unqq-icon::after {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            background: rgba(0, 8, 18, 0.8);
+            border-radius: 25px;
+            z-index: -1;
+            backdrop-filter: blur(4px);
+        }
+
+        .unqq-icon svg {
+            width: 46px;
+            height: 46px;
+            stroke: #FFB7B2;
+            stroke-width: 1.6;
+            filter: drop-shadow(0 0 8px #FFB7B2);
+            animation: iconPulse 1.8s infinite alternate;
+        }
+
+        @keyframes iconPulse {
+            0% { filter: drop-shadow(0 0 2px #FFB7B2); transform: scale(0.98);}
+            100% { filter: drop-shadow(0 0 14px #FFDAC1); transform: scale(1.02);}
+        }
+
+        @keyframes spinBorder {
+            0% { transform: rotate(0deg);}
+            100% { transform: rotate(360deg);}
+        }
+
+        .unqq-header h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            margin: 0 0 0.5rem;
+            background: linear-gradient(135deg, #ffffff, #FFDAC1, #C7CEEA);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 12px rgba(255, 183, 178, 0.4);
+        }
+
+        .unqq-header p {
+            font-size: 1rem;
+            background: rgba(0, 20, 35, 0.6);
+            backdrop-filter: blur(12px);
+            display: inline-block;
+            padding: 0.35rem 1.5rem;
+            border-radius: 60px;
+            color: #FFE8D9;
+            border: 0.5px solid rgba(255, 183, 178, 0.5);
+            box-shadow: 0 0 12px rgba(255, 183, 178, 0.3);
+            animation: borderFlicker 2s infinite alternate;
+        }
+
+        @keyframes borderFlicker {
+            0% { border-color: rgba(255, 183, 178, 0.3); box-shadow: 0 0 4px #FFB7B2; }
+            100% { border-color: rgba(255, 218, 193, 0.9); box-shadow: 0 0 16px #FFDAC1; }
+        }
+
+        /* PC端显示URL复制区域 */
+        .url-copy-area {
+            margin: 1rem 0 1.5rem;
+            padding: 0.8rem 1rem;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 183, 178, 0.3);
+        }
+        .url-display {
+            font-size: 0.75rem;
+            word-break: break-all;
+            color: #FFDAC1;
+            background: rgba(0,0,0,0.5);
+            padding: 0.6rem;
+            border-radius: 0.75rem;
+            font-family: monospace;
+            margin: 0.5rem 0;
+            user-select: all;
+        }
+        .copy-btn {
+            background: linear-gradient(135deg, rgba(255,183,178,0.3), rgba(199,206,234,0.3));
+            border: 1px solid #FFB7B2;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            color: #FFE8D9;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+        .copy-btn:hover {
+            background: rgba(255,183,178,0.5);
+            box-shadow: 0 0 10px #FFB7B2;
+        }
+        .copy-tip {
+            font-size: 0.7rem;
+            color: #B5EAD7;
+            margin-top: 0.3rem;
+        }
+
+        /* 主卡片 */
+        .unqq-content {
+            background: rgba(6, 10, 18, 0.65);
+            backdrop-filter: blur(24px);
+            border-radius: 2rem;
+            padding: 2rem 1.8rem;
+            max-width: 600px;
+            width: 100%;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: visible;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+            animation: cardBreathing 3s ease-in-out infinite;
+        }
+
+        @keyframes cardBreathing {
+            0% { box-shadow: 0 25px 45px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05), 0 0 0px rgba(255,183,178,0); }
+            50% { box-shadow: 0 25px 45px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08), 0 0 30px rgba(255,218,193,0.4); }
+            100% { box-shadow: 0 25px 45px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05), 0 0 0px rgba(255,183,178,0); }
+        }
+
+        .unqq-content::before {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 2rem;
+            background: linear-gradient(90deg,
+                #FFB7B2, #FFDAC1, #E2F0CB, #B5EAD7, #C7CEEA,
+                #FFB7B2, #FFDAC1, #E2F0CB, #B5EAD7, #C7CEEA);
+            background-size: 400% 100%;
+            animation: macaronFlowBig 3s linear infinite;
+            z-index: -2;
+            opacity: 1;
+            filter: blur(2px);
+        }
+
+        @keyframes macaronFlowBig {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 400% 0%; }
+        }
+
+        .unqq-content::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 2rem;
+            background: radial-gradient(ellipse at 30% 40%, rgba(255, 183, 178, 0.35), rgba(199, 206, 234, 0.35), transparent 70%);
+            filter: blur(15px);
+            z-index: -3;
+            opacity: 0.7;
+            pointer-events: none;
+            animation: macaronGlowPulseBig 3s ease-in-out infinite;
+        }
+
+        @keyframes macaronGlowPulseBig {
+            0% { opacity: 0.4;}
+            50% { opacity: 0.9;}
+            100% { opacity: 0.4;}
+        }
+
+        .unqq-content .inner-mask {
+            position: absolute;
+            inset: 2px;
+            background: rgba(4, 8, 16, 0.7);
+            border-radius: calc(2rem - 2px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .unqq-steps {
+            position: relative;
+            z-index: 3;
+        }
+
+        .unqq-step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1.2rem;
+            padding: 0.9rem 1.2rem;
+            border-radius: 1.5rem;
+            background: rgba(12, 18, 28, 0.65);
+            backdrop-filter: blur(6px);
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            position: relative;
+            overflow: hidden;
+            border: 0.5px solid rgba(255, 183, 178, 0.4);
+        }
+
+        .unqq-step::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 218, 193, 0.5), rgba(199, 206, 234, 0.5), rgba(181, 234, 215, 0.5), transparent);
+            animation: macaronSweep 3.5s infinite ease-in-out;
+            pointer-events: none;
+            border-radius: 1.5rem;
+            z-index: 1;
+        }
+
+        @keyframes macaronSweep {
+            0% { left: -100%; }
+            50% { left: 100%; }
+            100% { left: 100%; }
+        }
+
+        .unqq-step:hover {
+            background: rgba(20, 30, 50, 0.85);
+            transform: translateX(6px) scale(1.01);
+            box-shadow: 0 0 18px rgba(255, 183, 178, 0.5);
+            border-color: rgba(255, 218, 193, 0.8);
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #FFB7B2, #C7CEEA);
+            color: #000;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2rem;
+            margin-right: 1rem;
+            flex-shrink: 0;
+            box-shadow: 0 0 10px #FFB7B2;
+        }
+
+        .step-content h3 {
+            margin: 0 0 0.2rem;
+            color: #f0f9ff;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .step-content p {
+            margin: 0;
+            color: #bcd5ff;
+            font-size: 0.85rem;
+        }
+
+        .unqq-footer {
+            text-align: center;
+            backdrop-filter: blur(12px);
+            padding: 0.6rem 1.2rem;
+            border-radius: 60px;
+            background: rgba(0, 8, 16, 0.55);
+            border: 0.5px solid rgba(255, 183, 178, 0.5);
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            max-width: 500px;
+            animation: footerMacaronBreathing 3.5s ease-in-out infinite;
+        }
+
+        @keyframes footerMacaronBreathing {
+            0% { border-color: rgba(255, 183, 178, 0.4); box-shadow: 0 0 5px rgba(255, 183, 178, 0.2);}
+            50% { border-color: rgba(255, 218, 193, 0.8); box-shadow: 0 0 18px rgba(199, 206, 234, 0.5);}
+            100% { border-color: rgba(255, 183, 178, 0.4); box-shadow: 0 0 5px rgba(255, 183, 178, 0.2);}
+        }
+
+        .unqq-footer::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 60px;
+            background: linear-gradient(90deg, transparent, rgba(255, 218, 193, 0.5), rgba(181, 234, 215, 0.5), transparent);
+            animation: footerMacaronFlow 3.5s infinite linear;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        @keyframes footerMacaronFlow {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .unqq-footer p {
+            margin: 0 0 0.6rem;
+            font-size: 0.85rem;
+            color: #FFE8D9;
+        }
+
+        .unqq-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            gap: 6px;
+            color: #FFDAC1;
+        }
+
+        @keyframes fadeGlow {
+            from { opacity: 0; transform: translateY(25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .unqq-container { padding: 1.2rem; }
+            .unqq-content { padding: 1.8rem 1.2rem; }
+        }
+
+        @media (max-width: 580px) {
+            .unqq-header h1 { font-size: 2rem; }
+            .unqq-step { flex-direction: column; align-items: center; text-align: center; }
+            .step-number { margin-right: 0; margin-bottom: 0.6rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="unqq-container">
+    <div class="unqq-header">
+        <div class="unqq-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+        </div>
+        <h1 id="guideTitle">请使用浏览器打开</h1>
+        <p id="guideDesc">检测到您正在使用内置浏览器访问</p>
+    </div>
+
+    <div class="unqq-content">
+        <div class="inner-mask"></div>
+        <div class="unqq-steps" id="stepsContainer">
+            <!-- 步骤由 JS 动态渲染 -->
+        </div>
+    </div>
+
+    <div class="unqq-footer">
+        <p>为了获得最佳体验，建议使用系统浏览器访问</p>
+        <div class="unqq-brand"><span>MC建筑工具箱 · 让创意更简单，让建造更高效</span></div>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    function getUserAgent() { return navigator.userAgent || ''; }
+
+    function isQQBrowser(ua) {
+        // 只用明确的腾讯浏览器标识，避免误判普通浏览器
+        // PC QQ 兜底：UA 含 QQ 且不含 MicroMessenger 且是 Windows/Mac 桌面系统
+        return /\bQQ\/([\d\.]+)/i.test(ua) ||
+               /\bMQQBrowser\//i.test(ua) ||
+               /\bQQBrowser\//i.test(ua) ||
+               /\bTencentTraveler\//i.test(ua) ||
+               (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    }
+
+    function isWeChatBrowser(ua) {
+        return ua.indexOf('MicroMessenger') !== -1;
+    }
+
+    function isPC(ua) {
+        return /Windows NT|Macintosh|Linux x86_64/i.test(ua) && !/Mobile|Android|iPhone|iPad/i.test(ua);
+    }
+
+    var ua = getUserAgent();
+
+    // 关键修复：如果当前是普通浏览器访问 blocker.html，自动跳回主页
+    // 避免用户复制链接时把 blocker.html 的 URL 复制了，在普通浏览器打开后一直卡在这里
+    var isQQ = isQQBrowser(ua);
+    var isWeChat = isWeChatBrowser(ua);
+    if (!isQQ && !isWeChat) {
+        // 普通浏览器：从 from 参数获取来源页地址，没有则跳回主页
+        var match = new RegExp('[?&]from=([^&]*)').exec(location.search);
+        var targetUrl = match ? decodeURIComponent(match[1]) : (location.origin + location.pathname.replace(/\/blocker\.html$/, '/'));
+        // 避免死循环：如果目标地址还是 blocker.html，就跳主页
+        if (/blocker\.html/.test(targetUrl)) {
+            targetUrl = location.origin + location.pathname.replace(/\/blocker\.html$/, '/');
+        }
+        location.replace(targetUrl);
+        return;
+    }
+    var browserType = '微信';
+    if (isQQBrowser(ua)) browserType = 'QQ';
+    else if (isWeChatBrowser(ua)) browserType = '微信';
+    else browserType = '内置';
+
+    var pc = isPC(ua);
+    var guideTitle, guideDesc, steps;
+
+    if (pc) {
+        guideTitle = '请在外部浏览器打开';
+        guideDesc = '检测到您正在使用 PC 版 ' + browserType + ' 内置浏览器访问';
+        steps = [
+            { title: '选中并复制完整链接', desc: '在地址栏或按 Ctrl+L (Mac: Cmd+L) 选中全部链接，右键复制' },
+            { title: '打开系统浏览器', desc: '启动 Chrome / Edge / Safari 等浏览器' },
+            { title: '粘贴链接访问', desc: '在浏览器地址栏粘贴链接 (Ctrl+V / Cmd+V)，按回车访问' }
+        ];
+    } else {
+        guideTitle = '请使用浏览器打开';
+        guideDesc = '检测到您正在使用 ' + browserType + ' 内置浏览器访问';
+        steps = [
+            { title: '点击右上角菜单', desc: '在 ' + browserType + ' 中点击"···"或"更多"按钮' },
+            { title: '选择浏览器打开', desc: '在弹出的菜单中选择"在浏览器打开"' },
+            { title: '享受完整体验', desc: '在系统浏览器中获得最佳浏览效果' }
+        ];
+    }
+
+    document.getElementById('guideTitle').textContent = guideTitle;
+    document.getElementById('guideDesc').textContent = guideDesc;
+
+    // 渲染步骤
+    var stepsHtml = '';
+    if (pc) {
+        // PC端额外显示链接复制区域
+        // 从 URL 参数获取来源页（如果有）
+        var fromUrl = '';
+        var match = new RegExp('[?&]from=([^&]*)').exec(location.search);
+        if (match) fromUrl = decodeURIComponent(match[1]);
+        if (!fromUrl) fromUrl = location.origin + location.pathname.replace(/\/blocker\.html$/, '/');
+
+        stepsHtml += '<div class="url-copy-area">' +
+            '<div style="font-size:0.8rem; margin-bottom:0.5rem;">📋 复制下方链接到浏览器打开：</div>' +
+            '<div class="url-display" id="urlToCopy">' + fromUrl + '</div>' +
+            '<button class="copy-btn" onclick="copyToClipboard()">📋 复制链接</button>' +
+            '<div class="copy-tip">💡 提示：也可以手动选中上方链接，右键复制</div>' +
+        '</div>';
+    }
+    for (var i = 0; i < steps.length; i++) {
+        stepsHtml += '<div class="unqq-step">' +
+            '<div class="step-number">' + (i + 1) + '</div>' +
+            '<div class="step-content"><h3>' + steps[i].title + '</h3><p>' + steps[i].desc + '</p></div>' +
+        '</div>';
+    }
+    document.getElementById('stepsContainer').innerHTML = stepsHtml;
+
+    // 复制链接函数
+    window.copyToClipboard = function() {
+        var url = document.getElementById('urlToCopy').innerText;
+        var btn = document.querySelector('.copy-btn');
+        function done() {
+            var o = btn.innerText;
+            btn.innerText = '✅ 已复制！';
+            setTimeout(function() { btn.innerText = o; }, 2000);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done).catch(function() { fallbackCopy(url); done(); });
+        } else {
+            fallbackCopy(url);
+            done();
+        }
+    };
+
+    function fallbackCopy(url) {
+        var t = document.createElement('textarea');
+        t.value = url;
+        document.body.appendChild(t);
+        t.select();
+        try { document.execCommand('copy'); } catch(e) {}
+        document.body.removeChild(t);
+    }
+})();
+</script>
+</body>
+</html>

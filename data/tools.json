@@ -1,0 +1,11 @@
+{
+    "animation": true,
+    "pixel": true,
+    "json-convert": true,
+    "preview": true,
+    "midi": true,
+    "img2mcpack": true,
+    "text2particle": true,
+    "note-music": true,
+    "ai-builder": true
+}

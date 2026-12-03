@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>地图查询器 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="MapQueryModule" data-page="mapquery" data-tab-title="地图查询器" data-tab-icon="fa-map-location-dot">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="tool-page">
+    <div class="page-header">
+        <h1 class="page-title">地图查询器</h1>
+        <p class="page-desc">输入世界种子，查询基岩版结构（村庄 / 前哨站 / 沉船等）的生成位置</p>
+    </div>
+
+    <style>
+    /* 地图查询器（自包含样式） */
+    .mq-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: var(--shadow-sm);
+    }
+    .mq-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 14px;
+    }
+    .mq-field { display: flex; flex-direction: column; gap: 6px; }
+    .mq-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .mq-input, .mq-select {
+        width: 100%; padding: 9px 12px;
+        border: 1px solid var(--border-color); border-radius: 8px;
+        background: var(--bg-card); color: var(--text-primary);
+        font-size: 15px; font-family: inherit;
+        transition: border-color 0.3s var(--bezier), box-shadow 0.3s var(--bezier);
+    }
+    .mq-input:focus, .mq-select:focus {
+        outline: none; border-color: var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .mq-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+    .mq-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        height: 38px; padding: 0 20px; border: none; border-radius: 8px;
+        background: var(--text-primary); color: var(--bg-card);
+        font-size: 14px; font-weight: 600; font-family: inherit;
+        cursor: pointer; white-space: nowrap;
+        transition: opacity 0.3s var(--bezier), transform 0.15s var(--bezier);
+    }
+    .mq-btn:hover { opacity: 0.85; }
+    .mq-btn:active { transform: scale(0.97); }
+    .mq-status { margin-right: auto; font-size: 13px; color: var(--text-tertiary); }
+    .mq-map-wrap { display: flex; justify-content: center; }
+    #mq-map { border: 1px solid var(--border-color); border-radius: 8px; touch-action: none; cursor: grab; }
+    .mq-tip { font-size: 12px; color: var(--text-tertiary); line-height: 1.6; }
+    .mq-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .mq-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 8px;
+        font-size: 13px; cursor: pointer; transition: background-color 0.15s var(--bezier);
+    }
+    .mq-item:hover { background: var(--bg-sub); }
+    .mq-item-idx { color: var(--text-tertiary); min-width: 30px; }
+    .mq-item-coord { font-family: Consolas, Monaco, monospace; font-weight: 600; }
+    .mq-item-cmd { margin-left: auto; color: var(--text-tertiary); font-size: 12px; font-family: Consolas, Monaco, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mq-empty { padding: 30px; text-align: center; color: var(--text-tertiary); font-size: 13px; }
+    @media (max-width: 640px) {
+        .mq-panel { padding: 12px; gap: 12px; }
+        .mq-actions { flex-wrap: wrap; gap: 8px; }
+        .mq-status { flex-basis: 100%; }
+    }
+    </style>
+
+    <div class="mq-panel">
+        <div class="mq-grid">
+            <div class="mq-field">
+                <label class="mq-label" for="mq-seed">世界种子</label>
+                <input type="text" id="mq-seed" class="mq-input" placeholder="例如 12345" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="mq-field">
+                <label class="mq-label" for="mq-type">结构类型</label>
+                <select id="mq-type" class="mq-select">
+                                        <option value="village">村庄</option>
+                                        <option value="pillager_outpost">掠夺者前哨站</option>
+                                        <option value="desert_temple">沙漠神殿</option>
+                                        <option value="jungle_temple">丛林神庙</option>
+                                        <option value="witch_hut">女巫小屋</option>
+                                        <option value="igloo">雪屋</option>
+                                        <option value="ocean_monument">海底神殿</option>
+                                        <option value="woodland_mansion">林地府邸</option>
+                                        <option value="buried_treasure">埋藏的宝藏</option>
+                                        <option value="shipwreck">沉船</option>
+                                        <option value="ocean_ruin">海底废墟</option>
+                                        <option value="ruined_portal">废弃传送门</option>
+                                    </select>
+            </div>
+            <div class="mq-field">
+                <label class="mq-label" for="mq-x">中心 X</label>
+                <input type="number" id="mq-x" class="mq-input" value="0">
+            </div>
+            <div class="mq-field">
+                <label class="mq-label" for="mq-z">中心 Z</label>
+                <input type="number" id="mq-z" class="mq-input" value="0">
+            </div>
+            <div class="mq-field">
+                <label class="mq-label" for="mq-range">搜索半径（方块）</label>
+                <input type="number" id="mq-range" class="mq-input" value="2048" min="256" max="20000" step="256">
+            </div>
+        </div>
+        <div class="mq-actions">
+            <span class="mq-status" id="mq-status">输入种子后点击查询</span>
+            <button type="button" class="mq-btn" id="mq-search-btn"><i class="fa-solid fa-magnifying-glass"></i>查询</button>
+        </div>
+        <div class="mq-tip">适用<b>网易基岩版 1.21.120</b>（基岩版 1.18 起结构放置与 Java 版一致，random_spread 算法）。结果为按种子计算的<b>潜在生成位置</b>：沉船 / 海底废墟 / 废弃传送门等群系限制宽松基本必生成；村庄、神殿、府邸等是否生成还取决于所在生物群系，请进游戏确认。点击列表项可复制 TP 命令。</div>
+    </div>
+
+    <div class="mq-panel">
+        <div class="mq-map-wrap"><canvas id="mq-map" width="560" height="560"></canvas></div>
+    </div>
+
+    <div class="mq-panel">
+        <div class="mq-list" id="mq-list"><div class="mq-empty">查询结果将显示在这里</div></div>
+    </div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="js/mapquery.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

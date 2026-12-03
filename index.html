@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="home">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item active" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="home-hero">
+    <h1>MC建筑工具箱</h1>
+    <div class="home-hero-divider"></div>
+</div>
+
+<div class="home-search">
+    <i class="fa-solid fa-magnifying-glass home-search-icon"></i>
+    <input type="text" id="homeSearch" placeholder="搜索工具…" autocomplete="off">
+</div>
+
+<div class="home-section-title">全部工具</div>
+<div class="tool-grid" id="homeToolGrid">
+        <a class="tool-card glow-border"
+       style="--card-color: #22a55e"
+       href="animation.html"       data-search="动画结构生成器 文字、图片转命令方块动画，导出 txt / mcstructure / bdx / mcpack。 文字 图片 视频 命令方块 bdx mcpack mcstructure">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-film"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">动画结构生成器</div>
+            <div class="tool-card-desc">文字、图片转命令方块动画，导出 TXT / mcstructure / bdx / mcpack。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #17c3b2"
+       href="pixel.html"       data-search="图片转像素画 图片一键转方块像素画，三种建筑格式导出。 png jpg fuhongbuild 小绵羊 像素画 图片">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-palette"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">图片转像素画</div>
+            <div class="tool-card-desc">图片一键转方块像素画，三种建筑格式导出。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #e8a33d"
+       href="json-convert.html"       data-search="格式互转 20+ 种建筑格式互转，含网易存档加解密、bdx 旋转。 mcstructure bdx litematic mcworld 网易 加解密 互转 schem">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-right-left"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">格式互转</div>
+            <div class="tool-card-desc">20+ 种建筑格式互转，含网易存档加解密、BDX 旋转。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #17c3b2"
+       href="preview.html"       data-search="建筑预览器 上传建筑文件 3d 预览，可导出图片。 3d 预览 四视图 导出图片 mcstructure bdx">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-cube"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">建筑预览器</div>
+            <div class="tool-card-desc">上传建筑文件 3D 预览，可导出图片。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #c0392b"
+       href="midi.html"       data-search="midi / mc函数转换器 midi / nbs 音乐转音符盒，mcfunction 也能转。 midi nbs mcfunction 音符盒 音乐 mcstructure">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-music"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">MIDI / MC函数转换器</div>
+            <div class="tool-card-desc">MIDI / NBS 音乐转音符盒，mcfunction 也能转。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #2ecc71"
+       href="img2mcpack.html"       data-search="图片转 mcpack 图片转 setblock 命令，打包成行为包。 png jpg mcpack setblock 行为包 图片">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-image"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">图片转 mcpack</div>
+            <div class="tool-card-desc">图片转 setblock 命令，打包成行为包。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #8e6ce0"
+       href="text2particle.html"       data-search="文字粒子画 文字转粒子命令，打包成行为包。 文字 particle 粒子 mcpack 行为包">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">文字粒子画</div>
+            <div class="tool-card-desc">文字转粒子命令，打包成行为包。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #c0392b"
+       href="note-music.html"       data-search="音轨解析器（notebot） midi 转 notebot 播放脚本，多音色演奏。 midi notebot 音符盒 音乐 脚本">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-file-audio"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">音轨解析器（NoteBOT）</div>
+            <div class="tool-card-desc">MIDI 转 NoteBOT 播放脚本，多音色演奏。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #17c3b2"
+       href="ai-builder.html"       data-search="ai建筑生成器 输入一句话描述，生成建筑并 3d 预览。 ai 自然语言 3d 预览 建筑">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">AI建筑生成器</div>
+            <div class="tool-card-desc">输入一句话描述，生成建筑并 3D 预览。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #e8a33d"
+       href="arttext.html"       data-search="艺术字转换 将字母数字转换为游戏内的艺术字。 艺术字 文字 加粗 转换">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-font"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">艺术字转换</div>
+            <div class="tool-card-desc">将字母数字转换为游戏内的艺术字。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #8e6ce0"
+       href="rawjson.html"       data-search="t显可视化编辑器 可视化编辑 rawjson，生成 title / titleraw 命令。 rawjson t显 可视化 颜色 titleraw">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-code"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">T显可视化编辑器</div>
+            <div class="tool-card-desc">可视化编辑 rawJSON，生成 title / titleraw 命令。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #22a55e"
+       href="selector.html"       data-search="选择器参数编辑器 可视化编辑目标选择器参数，导出命令。 选择器 @a 参数 可视化">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-location-crosshairs"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">选择器参数编辑器</div>
+            <div class="tool-card-desc">可视化编辑目标选择器参数，导出命令。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #e8a33d"
+       href="execute.html"       data-search="语法转换 将旧版 execute 指令语法升级为新版格式。 execute 语法 升级 命令">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-arrow-trend-up"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">语法转换</div>
+            <div class="tool-card-desc">将旧版 execute 指令语法升级为新版格式。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #c0392b"
+       href="fuhao.html"       data-search="mc特殊符号 mc 特殊符号（如 § ㉐ 鸡腿币等），一键复制。 符号 特殊字符 复制 §">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-icons"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">MC特殊符号</div>
+            <div class="tool-card-desc">MC 特殊符号（如 § ㉐ 鸡腿币等），一键复制。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #17c3b2"
+       href="tranimation.html"       data-search="t显动画生成 生成打字机动画效果的 rawjson。 t显 动画 打字机 rawjson">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-keyboard"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">T显动画生成</div>
+            <div class="tool-card-desc">生成打字机动画效果的 rawJSON。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #e8a33d"
+       href="3dtext.html"       data-search="3d立体文字 输入文字生成立体方块字，导出 mcstructure / bdx / txt。 3d 立体字 字体 mcstructure">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-cubes"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">3D立体文字</div>
+            <div class="tool-card-desc">输入文字生成立体方块字，导出 mcstructure / bdx / TXT。</div>
+        </div>
+    </a>
+        <a class="tool-card glow-border"
+       style="--card-color: #22a55e"
+       href="mapquery.html"       data-search="地图查询器 输入种子查询基岩版村庄、前哨站、沉船等结构位置。 种子 结构 村庄 查询">
+        <div class="tool-card-logo">
+            <div class="tool-card-logo-inner">
+                <i class="fa-solid fa-map-location-dot"></i>
+            </div>
+        </div>
+        <div class="tool-card-body">
+            <div class="tool-card-title">地图查询器</div>
+            <div class="tool-card-desc">输入种子查询基岩版村庄、前哨站、沉船等结构位置。</div>
+        </div>
+    </a>
+    </div>
+
+<script>
+/* 首页搜索过滤（纯交互，无 UI 渲染逻辑） */
+(function() {
+    var input = document.getElementById('homeSearch');
+    var grid = document.getElementById('homeToolGrid');
+    if (!input || !grid) return;
+    input.addEventListener('input', function() {
+        var kw = input.value.trim().toLowerCase();
+        grid.querySelectorAll('.tool-card').forEach(function(card) {
+            var hit = !kw || card.getAttribute('data-search').indexOf(kw) !== -1;
+            card.style.display = hit ? '' : 'none';
+        });
+    });
+})();
+</script>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

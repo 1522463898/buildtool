@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>MIDI / MC函数转换器 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="MidiModule" data-page="midi" data-tab-title="MIDI / MC函数转换器" data-tab-icon="fa-music">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+            <div class="tool-page">
+                <div class="page-header">
+                    <h1 class="page-title" id="midi-page-title">MIDI 转换器</h1>
+                    <p class="page-desc" id="midi-page-desc">将 MIDI 音乐文件转换为我的世界音符盒结构，支持 mcstructure、bdx、mcpack 三种输出格式</p>
+                </div>
+
+                <div class="sub-tabs">
+                    <button class="sub-tab active" data-tab="midi"><i class="fa-solid fa-music"></i> MIDI 转换</button>
+                    <button class="sub-tab" data-tab="redstone"><i class="fa-solid fa-music"></i> 红石音乐</button>
+                    <button class="sub-tab" data-tab="convert"><i class="fa-solid fa-arrows-rotate"></i> MIDI/NBS 互转</button>
+                    <button class="sub-tab" data-tab="lyrics"><i class="fa-solid fa-microphone"></i> 歌词编辑</button>
+                    <button class="sub-tab" data-tab="mcfunction"><i class="fa-solid fa-scroll"></i> MC函数转换</button>
+                </div>
+
+                <div id="midi-content-wrap">
+
+                    <!-- MIDI / NBS 转音符盒面板 -->
+                    <div id="midi-panel-midi">
+                        <div id="midi-upload-zone">
+                            <div class="upload-zone" id="midi-file-zone">
+                                <span class="upload-zone-icon"><i class="fa-solid fa-music"></i></span>
+                                <div class="upload-zone-text">点击选择或拖拽 MIDI / NBS 文件到此处</div>
+                                <div class="upload-zone-hint">支持 .mid / .midi / .nbs (Note Block Studio) 格式</div>
+                                <input type="file" id="midi-file" accept=".mid,.midi,audio/midi,.nbs">
+                            </div>
+                        </div>
+
+                        <div id="midi-file-info"></div>
+
+                        <div id="midi-info-panel" style="display:none;"></div>
+
+                        <div class="params-panel" id="midi-params" style="display:none;">
+                            <div class="params-title">转换参数</div>
+                            <div class="params-grid">
+                                <div class="param-item">
+                                    <label class="param-label">速度百分比 (%)</label>
+                                    <div class="param-range-row">
+                                        <input type="range" id="midi-speed-range" min="1" max="400" value="100" step="0.1">
+                                        <input type="number" class="param-input" id="midi-speed" min="1" max="400" value="100" step="0.1" style="width:70px;">
+                                    </div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">主音轨音量 (通道0)</label>
+                                    <div class="param-range-row">
+                                        <input type="range" id="midi-main-vol-range" min="0" max="1" value="1" step="0.01">
+                                        <input type="number" class="param-input" id="midi-main-vol" min="0" max="1" value="1" step="0.01" style="width:70px;">
+                                    </div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">副音轨音量 (其他通道)</label>
+                                    <div class="param-range-row">
+                                        <input type="range" id="midi-sub-vol-range" min="0" max="1" value="1" step="0.01">
+                                        <input type="number" class="param-input" id="midi-sub-vol" min="0" max="1" value="1" step="0.01" style="width:70px;">
+                                    </div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">默认声学音色</label>
+                                    <select class="param-select" id="midi-default-melodic">
+                                        <option value="note.harp">note.harp (竖琴)</option>
+                                        <option value="note.bass">note.bass (贝斯)</option>
+                                        <option value="note.bell">note.bell (钟琴)</option>
+                                        <option value="note.flute">note.flute (长笛)</option>
+                                        <option value="note.guitar">note.guitar (吉他)</option>
+                                        <option value="note.pling">note.pling (电钢琴)</option>
+                                        <option value="note.bit">note.bit (方波)</option>
+                                        <option value="note.iron_xylophone">note.iron_xylophone (铁木琴)</option>
+                                        <option value="note.cow_bell">note.cow_bell (牛铃)</option>
+                                        <option value="note.chime">note.chime (管钟)</option>
+                                        <option value="note.xylophone">note.xylophone (木琴)</option>
+                                        <option value="note.didgeridoo">note.didgeridoo (迪吉里杜管)</option>
+                                        <option value="note.banjo">note.banjo (班卓琴)</option>
+                                    </select>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">默认打击乐音色</label>
+                                    <select class="param-select" id="midi-default-percussion">
+                                        <option value="note.bd">note.bd (底鼓)</option>
+                                        <option value="note.snare">note.snare (小军鼓)</option>
+                                        <option value="note.hat">note.hat (踩镲)</option>
+                                        <option value="note.cow_bell">note.cow_bell (牛铃)</option>
+                                        <option value="note.basedrum">note.basedrum (大鼓)</option>
+                                    </select>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">音调偏移</label>
+                                    <input type="number" class="param-input" id="midi-pitch-offset" value="0" step="1">
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">X轴长度 (方块)</label>
+                                    <input type="number" class="param-input" id="midi-x-length" value="16" min="1" max="256" step="1">
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">Z轴长度 (方块)</label>
+                                    <input type="number" class="param-input" id="midi-z-length" value="16" min="1" max="256" step="1">
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">命令版本</label>
+                                    <select class="param-select" id="midi-command-version">
+                                        <option value="new">新版 (1.19+ execute 语法)</option>
+                                        <option value="old">旧版 (1.13-1.18 语法)</option>
+                                        <option value="no-execute">简易版 (无 execute)</option>
+                                    </select>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">输出格式</label>
+                                    <select class="param-select" id="midi-output-format">
+                                        <option value="mcstructure">mcstructure (基岩版结构)</option>
+                                        <option value="bdx">bdx (快磊结构)</option>
+                                        <option value="mcpack">mcpack (行为包)</option>
+                                        <option value="mcfunction">mcfunction (函数包)</option>
+                                        <option value="mcfunction-txt">mcfunction (纯文本)</option>
+                                        <option value="txt">txt (命令文本)</option>
+                                    </select>
+                                </div>
+
+                                <div class="param-item" id="midi-txt-timing-wrap" style="display:none;">
+                                    <label class="param-label">TXT 计时方式</label>
+                                    <select class="param-select" id="midi-txt-timing">
+                                        <option value="sequence" selected>顺序执行（命令方块链）</option>
+                                        <option value="scores">execute 合并（scores 计时器）</option>
+                                    </select>
+                                    <div class="param-hint">顺序执行：每行一条命令按顺序放命令方块链；execute 合并：每条命令带 scores 选择器，用计分板循环触发</div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">命令压缩</label>
+                                    <select class="param-select" id="midi-compress">
+                                        <option value="disabled" selected>不压缩（每音符独立命令）</option>
+                                        <option value="normal">非失真压缩（合并相同命令）</option>
+                                        <option value="maximum">最大压缩（音量统一，会失真）</option>
+                                    </select>
+                                    <div class="param-hint">仅 mcfunction 输出生效；最大压缩会丢失音量细节</div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">计分板名称</label>
+                                    <input type="text" class="param-input" id="midi-scoreboard" value="time">
+                                    <div class="param-hint">仅 mcfunction 输出使用，用于按时间触发音符</div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">玩家选择器</label>
+                                    <input type="text" class="param-input" id="midi-player-selector" value="@a">
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">时轴对齐方式</label>
+                                    <select class="param-select" id="midi-time-align">
+                                        <option value="relative">相对时差</option>
+                                        <option value="absolute">绝对时长</option>
+                                    </select>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">选项</label>
+                                    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mc-text);cursor:pointer;padding:8px 0;">
+                                        <input type="checkbox" id="midi-ignore-percussion" style="width:16px;height:16px;accent-color:var(--mc-green);">
+                                        忽略打击乐器 (通道9)
+                                    </label>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">歌词选项</label>
+                                    <select class="param-select" id="midi-lyrics-color">
+                                        <option value="none" selected>不添加歌词</option>
+                                        <option value="black">添加歌词 - 白色</option>
+                                        <option value="colorful">添加歌词 - 彩色随机</option>
+                                        <option value="custom">添加歌词 - 自定义颜色</option>
+                                    </select>
+                                    <input type="text" class="param-input" id="midi-lyrics-custom-color" value="§e" placeholder="§颜色码，如 §e §c §a" style="margin-top:8px;display:none;width:100%;">
+                                    <div class="param-hint" id="midi-lyrics-hint">从 MIDI 文件中提取歌词，用 titleraw actionbar 显示</div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">进度条</label>
+                                    <select class="param-select" id="midi-progress-bar">
+                                        <option value="1" selected>显示进度条（歌名 + 符号进度条 + 时间）</option>
+                                        <option value="0">不显示进度条</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div id="midi-height-estimate" style="margin-top:16px;color:var(--mc-gold);font-size:13px;"></div>
+
+                            <div style="margin-top:20px;">
+                                <button class="btn btn-primary" id="midi-convert-btn"><i class="fa-solid fa-bolt"></i> 开始转换</button>
+                            </div>
+                        </div>
+
+                        <div class="result-area" id="midi-result"></div>
+                    </div>
+
+                    <!-- 红石音乐面板 -->
+                    <div id="midi-panel-redstone" style="display:none;">
+                        <div class="params-panel">
+                            <div class="params-title">使用说明</div>
+                            <div class="param-hint" style="line-height:1.8;">
+                                • 上传 MIDI (.mid) 文件，自动解析音轨<br>
+                                • 选择音高调整方案（八度折叠 / 音高优先 / 乐器优先）<br>
+                                • 可拆分音轨（将音符平均分配到多条音轨）<br>
+                                • 导出 litematic / schem / nbt 投影文件（Java版导入）或手动搭建数据（JSON）<br>
+                                • 1 红石刻 = 0.1 秒，音符盒 S 型布线，中继器 1 档延迟
+                            </div>
+                        </div>
+
+                        <div id="rs-upload-zone">
+                            <div class="upload-zone" id="rs-file-zone">
+                                <span class="upload-zone-icon"><i class="fa-solid fa-music"></i></span>
+                                <div class="upload-zone-text">点击选择或拖拽 MIDI 文件</div>
+                                <div class="upload-zone-hint">支持 .mid / .midi 格式</div>
+                                <input type="file" id="rs-file" accept=".mid,.midi">
+                            </div>
+                        </div>
+
+                        <div id="rs-file-info"></div>
+
+                        <div class="params-panel" id="rs-params" style="display:none;">
+                            <div class="params-title">转换参数</div>
+                            <div class="params-grid">
+                                <div class="param-item">
+                                    <label class="param-label">音高调整方案</label>
+                                    <select class="param-select" id="rs-method">
+                                        <option value="pitch" selected>音高优先（音高连贯，可能改变乐器，推荐）</option>
+                                        <option value="cut">八度折叠（音域窄，可能失真）</option>
+                                        <option value="instrument">乐器优先（保持乐器，高低音损失）</option>
+                                    </select>
+                                    <div class="param-hint">MIDI 有 128 音高 128 乐器，MC 仅 16 乐器×25 音高，需折中处理</div>
+                                </div>
+                                <div class="param-item">
+                                    <label class="param-label">输出格式</label>
+                                    <select class="param-select" id="rs-output-format">
+                                        <option value="litematic" selected>litematic (Java投影)</option>
+                                        <option value="schem">schem (WorldEdit)</option>
+                                        <option value="nbt">nbt (Java结构)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="rs-tracks-area" style="display:none;"></div>
+
+                        <div style="margin-top:20px; display:none;" id="rs-convert-btn-area">
+                            <button class="btn btn-primary" id="rs-convert-btn"><i class="fa-solid fa-music"></i> 生成红石音乐</button>
+                            <button class="btn" id="rs-clear-btn" style="margin-left:10px;">清除</button>
+                        </div>
+
+                        <div class="result-area" id="rs-result"></div>
+                    </div>
+
+                    <!-- MIDI / NBS 互转面板 -->
+                    <div id="midi-panel-convert" style="display:none;">
+                        <div id="cnv-upload-zone">
+                            <div class="upload-zone" id="cnv-file-zone">
+                                <span class="upload-zone-icon"><i class="fa-solid fa-arrows-rotate"></i></span>
+                                <div class="upload-zone-text">点击选择或拖拽 MIDI / NBS 文件到此处</div>
+                                <div class="upload-zone-hint">上传 .mid / .midi 将转换为 .nbs；上传 .nbs 将转换为 .mid</div>
+                                <input type="file" id="cnv-file" accept=".mid,.midi,audio/midi,.nbs">
+                            </div>
+                        </div>
+
+                        <div id="cnv-file-info"></div>
+
+                        <div id="cnv-info-panel" style="display:none;"></div>
+
+                        <div class="params-panel" id="cnv-params" style="display:none;">
+                            <div class="params-title">转换参数</div>
+                            <div class="params-grid">
+                                <div class="param-item" id="cnv-song-name-wrap">
+                                    <label class="param-label">歌名（仅 MIDI → NBS）</label>
+                                    <input type="text" class="param-input" id="cnv-song-name" placeholder="留空则用文件名">
+                                </div>
+
+                                <div class="param-item" id="cnv-song-author-wrap">
+                                    <label class="param-label">作者（仅 MIDI → NBS）</label>
+                                    <input type="text" class="param-input" id="cnv-song-author" placeholder="可选">
+                                </div>
+
+                                <div class="param-item" id="cnv-tempo-wrap">
+                                    <label class="param-label">NBS 速度 (TPS×100，仅 MIDI → NBS)</label>
+                                    <input type="number" class="param-input" id="cnv-tempo" value="1000" min="20" step="10">
+                                    <div class="param-hint">默认 1000 = 10 TPS（1 tick = 100ms）；越大节奏越紧凑</div>
+                                </div>
+                            </div>
+
+                            <div style="margin-top:20px;">
+                                <button class="btn btn-primary" id="cnv-convert-btn"><i class="fa-solid fa-bolt"></i> 开始互转</button>
+                            </div>
+                        </div>
+
+                        <div class="result-area" id="cnv-result"></div>
+                    </div>
+
+                    <!-- 歌词编辑面板 -->
+                    <div id="midi-panel-lyrics" style="display:none;">
+                        <div id="lyrics-upload-zone">
+                            <div class="upload-zone" id="lyrics-midi-file-zone">
+                                <span class="upload-zone-icon"><i class="fa-solid fa-microphone"></i></span>
+                                <div class="upload-zone-text">点击选择或拖拽 MIDI 文件到此处</div>
+                                <div class="upload-zone-hint">支持 .mid / .midi 格式，将自动提取歌词</div>
+                                <input type="file" id="lyrics-midi-file" accept=".mid,.midi,audio/midi">
+                            </div>
+                        </div>
+
+                        <div id="lyrics-file-info"></div>
+                        <div id="lyrics-info-panel" style="display:none;"></div>
+
+                        <!-- 播放控制 -->
+                        <div class="params-panel" id="lyrics-player-panel" style="display:none;">
+                            <div class="params-title"><i class="fa-solid fa-music"></i> 播放控制</div>
+                            <div class="param-item" style="margin-bottom:12px;">
+                                <label class="param-label">玩家选择器</label>
+                                <input type="text" class="param-input" id="lyrics-player-selector" value="@a">
+                                <div class="param-hint">导出 titleraw 命令时使用此选择器</div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                                <button class="btn btn-primary" id="lyrics-play-btn">▶ 播放</button>
+                                <button class="btn btn-primary" id="lyrics-pause-btn" style="display:none;">⏸ 暂停</button>
+                                <button class="btn btn-secondary" id="lyrics-stop-btn" style="display:none;">⏹ 停止</button>
+                                <button class="btn btn-secondary" id="lyrics-rewind-btn" style="display:none;">⏪ -5s</button>
+                                <button class="btn btn-secondary" id="lyrics-forward-btn" style="display:none;">⏩ +5s</button>
+                            </div>
+                            <div style="margin-top:12px;display:flex;align-items:center;gap:8px;">
+                                <input type="range" id="lyrics-progress-slider" min="0" max="100" value="0" step="0.1" style="flex:1;accent-color:var(--mc-green);">
+                                <span id="lyrics-time-display" style="font-family:monospace;font-size:14px;color:var(--mc-text-dim);min-width:100px;text-align:right;">00:00 / 00:00</span>
+                            </div>
+                            <div id="lyrics-current-display" style="margin-top:12px;padding:12px;text-align:center;font-size:18px;font-weight:700;color:var(--mc-green-dark);min-height:30px;background:var(--mc-bg-card);border:1px solid var(--mc-border-light);border-radius:0;">
+                                准备播放...
+                            </div>
+                        </div>
+
+                        <!-- 歌词列表 -->
+                        <div class="params-panel" id="lyrics-list-panel" style="display:none;">
+                            <div class="params-title"><i class="fa-solid fa-pen-to-square"></i> 歌词列表 <span class="anim-badge" id="lyrics-count">0</span></div>
+                            <div id="lyrics-list" style="max-height:400px;overflow-y:auto;"></div>
+                        </div>
+
+                        <!-- 添加歌词 -->
+                        <div class="params-panel" id="lyrics-add-panel" style="display:none;">
+                            <div class="params-title"><i class="fa-solid fa-plus"></i> 添加歌词</div>
+                            <div class="params-grid">
+                                <div class="param-item">
+                                    <label class="param-label">时间 (秒)</label>
+                                    <input type="number" class="param-input" id="lyrics-add-time" value="0" step="0.1" min="0">
+                                </div>
+                                <div class="param-item" style="grid-column: span 2;">
+                                    <label class="param-label">歌词内容</label>
+                                    <input type="text" class="param-input" id="lyrics-add-text" placeholder="输入一行歌词">
+                                </div>
+                            </div>
+                            <div style="margin-top:10px;">
+                                <button class="btn btn-primary" id="lyrics-add-btn"><i class="fa-solid fa-plus"></i> 添加一行</button>
+                            </div>
+                            <div style="margin-top:16px;border-top:1px solid var(--mc-border-light);padding-top:16px;">
+                                <label class="param-label">批量添加（每行一句，时间自动递增）</label>
+                                <textarea id="lyrics-batch-text" class="param-input" rows="5" style="width:100%;resize:vertical;font-family:monospace;margin-top:8px;" placeholder="每行一句歌词&#10;时间会自动按间隔递增"></textarea>
+                                <div class="params-grid" style="margin-top:8px;">
+                                    <div class="param-item">
+                                        <label class="param-label">起始时间 (秒)</label>
+                                        <input type="number" class="param-input" id="lyrics-batch-start" value="0" step="0.1" min="0">
+                                    </div>
+                                    <div class="param-item">
+                                        <label class="param-label">每句间隔 (秒)</label>
+                                        <input type="number" class="param-input" id="lyrics-batch-interval" value="2" step="0.1" min="0.1">
+                                    </div>
+                                </div>
+                                <div style="margin-top:10px;">
+                                    <button class="btn btn-primary" id="lyrics-batch-btn"><i class="fa-solid fa-clipboard"></i> 批量添加</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 导出 -->
+                        <div class="params-panel" id="lyrics-export-panel" style="display:none;">
+                            <div class="params-title"><i class="fa-solid fa-download"></i> 导出歌词</div>
+                            <div class="params-grid">
+                                <div class="param-item">
+                                    <label class="param-label">导出格式</label>
+                                    <select class="param-select" id="lyrics-export-format">
+                                        <option value="mid" selected>MIDI 文件（含歌词，可被转换器识别）</option>
+                                        <option value="txt">TXT 文本（时间 + 歌词）</option>
+                                        <option value="lrc">LRC 歌词文件</option>
+                                        <option value="json">JSON 数据</option>
+                                    </select>
+                                </div>
+                                <div class="param-item">
+                                    <label class="param-label">颜色模式</label>
+                                    <select class="param-select" id="lyrics-export-color">
+                                        <option value="black" selected>白色</option>
+                                        <option value="colorful">彩色随机</option>
+                                        <option value="custom">自定义颜色</option>
+                                    </select>
+                                    <input type="text" class="param-input" id="lyrics-export-custom-color" value="§e" placeholder="§颜色码，如 §e §c §a" style="margin-top:8px;display:none;width:100%;">
+                                </div>
+                            </div>
+                            <div style="margin-top:12px;">
+                                <button class="btn btn-primary" id="lyrics-export-btn"><i class="fa-solid fa-download"></i> 导出</button>
+                                <button class="btn btn-secondary" id="lyrics-export-cmd-btn" style="margin-left:8px;"><i class="fa-solid fa-clipboard"></i> 导出 titleraw 命令</button>
+                            </div>
+                        </div>
+
+                        <div class="result-area" id="lyrics-result"></div>
+                    </div>
+
+                    <!-- MC函数转换面板 -->
+                    <div id="midi-panel-mcf" style="display:none;">
+                        <div id="mcf-upload-zone">
+                            <div class="upload-zone" id="mcf-file-zone">
+                                <span class="upload-zone-icon"><i class="fa-solid fa-scroll"></i></span>
+                                <div class="upload-zone-text">点击选择或拖拽 .mcfunction 文件到此处</div>
+                                <div class="upload-zone-hint">支持 .mcfunction / .cbd / .txt，可多选</div>
+                                <input type="file" id="mcf-file" accept=".mcfunction,.cbd,.txt">
+                            </div>
+                        </div>
+
+                        <div id="mcf-file-info"></div>
+
+                        <div class="params-panel" id="mcf-params" style="display:none;">
+                            <div class="params-title">转换参数</div>
+                            <div class="params-grid">
+                                <div class="param-item">
+                                    <label class="param-label">命令储存方式</label>
+                                    <input type="text" class="param-input" id="mcf-pattern" value="%{command}%" style="width:100%;">
+                                    <div class="param-hint">用 %{command}% 代表命令位置</div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">X轴长度（每行方块数）</label>
+                                    <div class="param-range-row">
+                                        <input type="range" id="mcf-x-range" min="1" max="256" value="8">
+                                        <input type="number" class="param-input" id="mcf-x" min="1" max="9999" value="8" style="width:70px;">
+                                    </div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">Z轴长度（每层行数）</label>
+                                    <div class="param-range-row">
+                                        <input type="range" id="mcf-z-range" min="1" max="256" value="8">
+                                        <input type="number" class="param-input" id="mcf-z" min="1" max="9999" value="8" style="width:70px;">
+                                    </div>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">命令版本</label>
+                                    <select class="param-select" id="mcf-version">
+                                        <option value="new" selected>新规范 (1.19+)</option>
+                                        <option value="formal">旧规范 (1.13)</option>
+                                    </select>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">输出格式</label>
+                                    <select class="param-select" id="mcf-output">
+                                        <option value="bdx">BDX</option>
+                                        <option value="mcstructure" selected>mcstructure</option>
+                                        <option value="mcpack">mcpack (含mcstructure)</option>
+                                    </select>
+                                </div>
+
+                                <div class="param-item">
+                                    <label class="param-label">启用 CBD 扩展</label>
+                                    <select class="param-select" id="mcf-cbd">
+                                        <option value="0" selected>不启用</option>
+                                        <option value="1">启用 (.cbd 文件)</option>
+                                    </select>
+                                    <div class="param-hint">CBD 格式支持命令方块朝向、条件执行等扩展</div>
+                                </div>
+
+                                <div class="param-item" id="mcf-height-estimate" style="grid-column:1/-1;">
+                                    <div class="param-hint" style="color:var(--mc-text);">预计高度：-</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:20px; display:none;" id="mcf-convert-wrap">
+                            <button class="btn btn-primary" id="mcf-convert-btn"><i class="fa-solid fa-bolt"></i> 开始转换</button>
+                        </div>
+
+                        <div class="result-area" id="mcf-result"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="lib/MIDIFile.js"></script>
+<script src="lib/FileSaver.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/mcfunction.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

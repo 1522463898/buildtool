@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>3D立体文字 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="Text3DModule" data-page="3dtext" data-tab-title="3D立体文字" data-tab-icon="fa-cubes">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="tool-page">
+    <div class="page-header">
+        <h1 class="page-title">3D立体文字</h1>
+        <p class="page-desc">输入文字生成 3D 方块字模型，导出 mcstructure / bdx / NBT / TXT（参考 3dt.easecation.net）</p>
+    </div>
+
+    <style>
+    /* 3D立体文字（自包含样式） */
+    .t3-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: var(--shadow-sm);
+    }
+    .t3-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 14px;
+    }
+    .t3-field { display: flex; flex-direction: column; gap: 6px; }
+    .t3-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+    .t3-input, .t3-select {
+        width: 100%; padding: 9px 12px;
+        border: 1px solid var(--border-color); border-radius: 8px;
+        background: var(--bg-card); color: var(--text-primary);
+        font-size: 15px; font-family: inherit;
+        transition: border-color 0.3s var(--bezier), box-shadow 0.3s var(--bezier);
+    }
+    .t3-input:focus, .t3-select:focus {
+        outline: none; border-color: var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .t3-textarea {
+        width: 100%; min-height: 70px; padding: 12px 14px;
+        border: 1px solid var(--border-color); border-radius: 8px;
+        background: transparent; color: var(--text-primary);
+        font-size: 15px; font-family: inherit; line-height: 1.6; resize: none;
+    }
+    .t3-textarea:focus {
+        outline: none; border-color: var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .t3-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .t3-tip { margin-right: auto; font-size: 13px; color: var(--text-tertiary); }
+    .t3-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        height: 38px; padding: 0 18px; border: none; border-radius: 8px;
+        background: var(--text-primary); color: var(--bg-card);
+        font-size: 14px; font-weight: 600; font-family: inherit;
+        cursor: pointer; white-space: nowrap;
+        transition: opacity 0.3s var(--bezier), transform 0.15s var(--bezier);
+    }
+    .t3-btn:hover { opacity: 0.85; }
+    .t3-btn:active { transform: scale(0.97); }
+    .t3-btn.t3-btn-secondary { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); }
+    #t3-viewport {
+        width: 100%; height: 420px;
+        border: 1px solid var(--border-color); border-radius: 10px;
+        background: var(--bg-sub);
+        touch-action: none;
+    }
+    .t3-hint { font-size: 12px; color: var(--text-tertiary); line-height: 1.6; }
+    .t3-charmats { display: flex; flex-wrap: wrap; gap: 6px; }
+    .t3-charmat { display: inline-flex; align-items: center; gap: 4px; }
+    .t3-charmat-ch {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: 26px; height: 30px; padding: 0 4px;
+        background: var(--bg-sub); border: 1px solid var(--border-color); border-radius: 6px;
+        font-size: 14px; font-weight: 600;
+    }
+    .t3-charmat-sel { width: auto !important; padding: 4px 6px !important; font-size: 12px !important; }
+    .t3-charmat-hint { font-size: 12px; color: var(--text-tertiary); }
+    @media (max-width: 640px) {
+        .t3-panel { padding: 12px; gap: 12px; }
+        .t3-actions .t3-btn { padding: 0 14px; }
+        #t3-viewport { height: 300px; }
+    }
+    </style>
+
+    <div class="t3-panel">
+        <div class="t3-field">
+            <label class="t3-label" for="t3-text">文字内容</label>
+            <textarea id="t3-text" class="t3-textarea" placeholder="输入要生成立体字的文本（最多 24 字符）..." spellcheck="false">MC</textarea>
+        </div>
+        <div class="t3-grid">
+            <div class="t3-field">
+                <label class="t3-label" for="t3-font">字体（首次选择需下载）</label>
+                <select id="t3-font" class="t3-select">
+                                        <option value="Fusion_Pixel_8px_Proportional_zh_hans_Regular.json">Fusion Pixel 8px（像素·中文，推荐）</option>
+                                        <option value="Minecraft_Ten_Regular.json">Minecraft Ten（英文像素）</option>
+                                        <option value="Smiley_Sans_Oblique_Regular.json">得意黑（中文）</option>
+                                        <option value="HYLiLiangHeiJ_Regular.json">汉仪丽黑（中文）</option>
+                                        <option value="REEJI-TaikoMagicGB-Flash_Regular.json">锐字太黑（中文）</option>
+                                        <option value="Unifont_ASCII_Regular.json">Unifont（ASCII）</option>
+                                    </select>
+            </div>
+            <div class="t3-field">
+                <label class="t3-label" for="t3-size">字号（方块）</label>
+                <input type="number" id="t3-size" class="t3-input" value="16" min="6" max="64">
+            </div>
+            <div class="t3-field">
+                <label class="t3-label" for="t3-depth">文字厚度（方块）</label>
+                <input type="number" id="t3-depth" class="t3-input" value="5" min="1" max="16">
+            </div>
+            <div class="t3-field">
+                <label class="t3-label" for="t3-gap">字间距</label>
+                <input type="number" id="t3-gap" class="t3-input" value="5" min="-3" max="20" step="0.5">
+            </div>
+            <div class="t3-field">
+                <label class="t3-label" for="t3-material">外观材质（同参考站）</label>
+                <select id="t3-material" class="t3-select">
+                                        <option value="grass" selected>草地</option>
+                                        <option value="cherry">樱花</option>
+                                        <option value="snow">雪</option>
+                                        <option value="winter">冬季</option>
+                                        <option value="crystal">水晶</option>
+                                        <option value="deepdark">深暗之域</option>
+                                        <option value="cracked">龟裂石砖</option>
+                                        <option value="bedrock_preview">基岩</option>
+                                        <option value="education">教育版</option>
+                                        <option value="atmosphere">岩石</option>
+                                        <option value="gradient_red">红色渐变</option>
+                                        <option value="gradient_orange">橙色渐变</option>
+                                        <option value="gradient_green">绿色渐变</option>
+                                        <option value="gradient_cyan">青色渐变</option>
+                                        <option value="gradient_blue">蓝色渐变</option>
+                                        <option value="gradient_purple">紫色渐变</option>
+                                        <option value="gradient_pink">粉色渐变</option>
+                                    </select>
+            </div>
+        </div>
+        <div class="t3-field">
+            <label class="t3-label">逐字材质（默认跟随全局）</label>
+            <div id="t3-charmats" class="t3-charmats"></div>
+        </div>
+        <div class="t3-actions">
+            <span class="t3-tip" id="t3-status">生成后可拖拽旋转预览</span>
+            <button type="button" class="t3-btn" id="t3-build-btn"><i class="fa-solid fa-cubes"></i>生成预览</button>
+            <button type="button" class="t3-btn" id="t3-export-image"><i class="fa-solid fa-image"></i>导出图片</button>
+            <button type="button" class="t3-btn t3-btn-secondary" id="t3-export-mcstructure">mcstructure</button>
+            <button type="button" class="t3-btn t3-btn-secondary" id="t3-export-bdx">bdx</button>
+            <button type="button" class="t3-btn t3-btn-secondary" id="t3-export-nbt">NBT</button>
+            <button type="button" class="t3-btn t3-btn-secondary" id="t3-export-txt">TXT</button>
+        </div>
+        <div class="t3-hint">像素字体在字号为 8 的倍数时最清晰；导出的结构 Y 轴底部为 0，用结构方块放置后文字贴地。字体文件较大（中文像素字体约 10MB），首次选择需要等待加载。</div>
+    </div>
+
+    <div class="t3-panel">
+        <div id="t3-viewport"></div>
+    </div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/brotli-js.js"></script>
+<script src="js/convert-core.js"></script>
+<script src="js/3dtext.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

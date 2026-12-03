@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>MC特殊符号 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="FuhaoModule" data-page="fuhao" data-tab-title="MC特殊符号" data-tab-icon="fa-icons">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<style>
+/* ===== MC 特殊符号（移植自 LonzovTool FuhaoTool.vue，Lonzov 风格）===== */
+.fh-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 页面标题 */
+.fh-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fh-title-icon {
+    font-size: 26px;
+    color: var(--text-primary);
+    flex-shrink: 0;
+}
+
+.fh-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+    margin: 0;
+}
+
+.fh-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin: 6px 0 0;
+}
+
+/* ===== 验证输入卡片 ===== */
+.fh-verify {
+    display: flex;
+    align-items: stretch;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+    transition: background-color 0.4s var(--bezier), border-color 0.4s var(--bezier);
+}
+
+.fh-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fh-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.fh-input {
+    width: 100%;
+    flex: 1;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    background-color: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    line-height: 1.4;
+    caret-color: var(--text-primary);
+    transition: border-color 0.4s var(--bezier), box-shadow 0.4s var(--bezier);
+}
+
+.fh-input:focus {
+    outline: none;
+    border-color: var(--text-secondary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.fh-input::placeholder {
+    color: var(--text-tertiary);
+}
+
+.fh-divider {
+    width: 1px;
+    align-self: stretch;
+    background: var(--border-color);
+    margin: 0 16px;
+    flex-shrink: 0;
+    transition: background-color 0.4s var(--bezier);
+}
+
+.fh-preview {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--text-primary);
+    overflow-x: auto;
+    white-space: nowrap;
+    min-height: 36px;
+}
+
+.fh-preview::-webkit-scrollbar {
+    height: 3px;
+}
+
+.fh-preview::-webkit-scrollbar-thumb {
+    background: var(--text-tertiary);
+    border-radius: 3px;
+}
+
+.fh-ph {
+    color: var(--text-tertiary);
+}
+
+.fh-text {
+    display: inline;
+}
+
+.fh-sprite-wrap {
+    width: 48px;
+    height: 16px;
+    flex-shrink: 0;
+    position: relative;
+    overflow: visible;
+}
+
+.fh-sprite {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    width: 48px;
+    height: 48px;
+    background-repeat: no-repeat;
+    background-size: auto 48px;
+    image-rendering: pixelated;
+}
+
+.fh-dot {
+    display: inline-block;
+    width: 0.2em;
+    height: 0.2em;
+    background: var(--mc-redstone);
+    border-radius: 50%;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+/* ===== 模式切换栏 ===== */
+.fh-mode-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+    transition: background-color 0.4s var(--bezier), border-color 0.4s var(--bezier);
+}
+
+.fh-mode-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.fh-mode-hint {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* 复制模式开关（unchecked #a0a0a0 / checked #333，同源码） */
+.fh-switch {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.fh-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.fh-switch-track {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 58px;
+    height: 22px;
+    border-radius: 11px;
+    background: var(--border-color);
+    overflow: hidden;
+    transition: background-color 0.3s var(--bezier);
+}
+
+.fh-switch input:checked + .fh-switch-track {
+    background: var(--text-primary);
+}
+
+.fh-switch input:focus-visible + .fh-switch-track {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.fh-switch-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: left 0.3s var(--bezier);
+}
+
+.fh-switch input:checked + .fh-switch-track .fh-switch-knob {
+    left: 38px;
+}
+
+.fh-switch-txt {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--bg-card);
+    line-height: 1;
+    transition: opacity 0.2s var(--bezier);
+}
+
+.fh-switch-txt-on {
+    left: 7px;
+    opacity: 0;
+}
+
+.fh-switch-txt-off {
+    right: 7px;
+}
+
+.fh-switch input:checked + .fh-switch-track .fh-switch-txt-on {
+    opacity: 1;
+}
+
+.fh-switch input:checked + .fh-switch-track .fh-switch-txt-off {
+    opacity: 0;
+}
+
+/* ===== 符号卡片网格 ===== */
+.fh-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 12px;
+}
+
+.fh-grid-msg {
+    grid-column: 1 / -1;
+    padding: 24px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-tertiary);
+}
+
+.fh-card {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    transform: translateY(-1px);
+    transition: background-color 0.3s var(--bezier), border-color 0.3s var(--bezier), transform 0.3s var(--bezier), box-shadow 0.3s var(--bezier);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
+
+.fh-card:hover {
+    background: var(--bg-sub);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.fh-icon {
+    width: 48px;
+    height: 48px;
+    background-repeat: no-repeat;
+    background-size: auto 48px;
+    image-rendering: pixelated;
+    transition: transform 0.2s var(--bezier);
+}
+
+.fh-card:hover .fh-icon {
+    transform: scale(1.2);
+}
+
+/* 鼠标跟随边框高光（移植 useMouseGlow，JS 加 .fh-glow-on） */
+.fh-card {
+    --glow-size: 150px;
+    /* 浅色主题用主色光晕，深色主题用白色光晕 */
+    --glow-color: 45, 127, 249;
+}
+
+[data-theme="dark"] .fh-card {
+    --glow-color: 255, 255, 255;
+}
+
+.fh-card::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+        var(--glow-size) circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(var(--glow-color), 1)     0%,
+        rgba(var(--glow-color), 0.55) 5%,
+        rgba(var(--glow-color), 0.31) 10%,
+        rgba(var(--glow-color), 0.18) 15%,
+        rgba(var(--glow-color), 0.12) 20%,
+        rgba(var(--glow-color), 0.07) 30%,
+        rgba(var(--glow-color), 0.04) 40%,
+        rgba(var(--glow-color), 0.02) 55%,
+        rgba(var(--glow-color), 0.01) 70%,
+        transparent                     100%
+    );
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask-composite: destination-out;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.2s ease;
+}
+
+.fh-card.fh-glow-on::before {
+    opacity: 1;
+}
+
+/* 复制短提示（页面内小文字，非弹窗库） */
+.fh-toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    z-index: 1000;
+    box-shadow: var(--shadow-sm);
+    opacity: 1;
+    transition: opacity 0.3s var(--bezier);
+    pointer-events: none;
+}
+
+.fh-toast.fh-toast-err {
+    border-color: var(--mc-redstone);
+    color: var(--mc-redstone);
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 640px) {
+    .fh-verify {
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .fh-divider {
+        width: 100%;
+        height: 1px;
+        margin: 0;
+    }
+}
+
+@media (max-width: 470px) {
+    .fh-mode-bar {
+        flex-wrap: wrap;
+    }
+
+    .fh-mode-hint {
+        width: 100%;
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 1200px) {
+    .fh-grid {
+        grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .fh-grid {
+        grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+        gap: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .fh-grid {
+        grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+        gap: 8px;
+    }
+}
+</style>
+<div class="tool-page fh-page">
+    <div class="fh-header">
+        <div class="fh-title-row">
+            <i class="fa-solid fa-icons fh-title-icon" aria-hidden="true"></i>
+            <h1 class="fh-title">特殊符号</h1>
+        </div>
+        <p class="fh-desc">MC 特殊符号，点击复制</p>
+    </div>
+
+    <!-- 验证输入：命中映射显示图标，U+0000 显示为点 -->
+    <div class="fh-verify">
+        <div class="fh-col">
+            <label class="fh-label" for="fh-verify-input">输入验证</label>
+            <input type="text" id="fh-verify-input" class="fh-input" placeholder="粘贴或输入字符以验证..." spellcheck="false" autocomplete="off">
+        </div>
+        <div class="fh-divider" aria-hidden="true"></div>
+        <div class="fh-col">
+            <span class="fh-label" id="fh-preview-label">预览结果</span>
+            <div class="fh-preview" id="fh-preview" aria-labelledby="fh-preview-label"><span class="fh-ph">预览</span></div>
+        </div>
+    </div>
+
+    <!-- 复制模式：字符 / 码点 -->
+    <div class="fh-mode-bar">
+        <span class="fh-mode-label">复制为:</span>
+        <label class="fh-switch">
+            <input type="checkbox" id="fh-copy-mode">
+            <span class="fh-switch-track">
+                <span class="fh-switch-txt fh-switch-txt-on">码点</span>
+                <span class="fh-switch-txt fh-switch-txt-off">字符</span>
+                <span class="fh-switch-knob"></span>
+            </span>
+        </label>
+        <span class="fh-mode-hint"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>大部分符号在网易版是敏感词</span>
+    </div>
+
+    <!-- 符号网格（由 js/fuhao.js 从 glyph-map.json 生成） -->
+    <div class="fh-grid" id="fh-grid">
+        <div class="fh-grid-msg">正在加载符号数据...</div>
+    </div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="js/fuhao.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

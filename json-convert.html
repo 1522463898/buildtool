@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>格式互转 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="JsonConvertModule" data-page="json-convert" data-tab-title="格式互转" data-tab-icon="fa-right-left">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="tool-page">
+    <div class="page-header">
+        <h1 class="page-title">格式互转</h1>
+        <p class="page-desc">支持 20+ 种建筑格式互转：mcstructure / bdx / schem / schematic / litematic / nbt / mcworld / mcfunction / JSON，以及网易/第三方扩展格式 sibi / reb / qingxu / timebuilder / kbdx / ibi / bds / tibi / bcf。上传后自动识别源格式，仅需选择目标格式即可转换（含网易加密存档自动解密）</p>
+    </div>
+
+    <div class="sub-tabs">
+        <button class="sub-tab active" data-tab="convert"><i class="fa-solid fa-arrows-rotate"></i> 格式互转</button>
+        <button class="sub-tab" data-tab="rotate"><i class="fa-solid fa-arrows-rotate"></i> 建筑旋转</button>
+        <button class="sub-tab" data-tab="decrypt"><i class="fa-solid fa-lock"></i> 网易存档加解密</button>
+    </div>
+
+    <!-- 格式互转面板 -->
+    <div id="jc-panel-convert">
+        <div class="params-panel">
+            <div class="params-title">转换设置</div>
+            <div class="format-selector">
+                <div class="format-box">
+                    <label class="param-label">源格式</label>
+                    <div class="param-input" style="display:flex;align-items:center;gap:8px;min-height:42px;">
+                        <span style="font-size:18px;"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <span id="jc-source-display">上传后自动识别</span>
+                    </div>
+                </div>
+                <div class="format-arrow">→</div>
+                <div class="format-box">
+                    <label class="param-label">目标格式</label>
+                    <select class="param-select" id="jc-target-format">                        <option value="fuhongbuild">FuHongBuild JSON</option>
+                        <option value="sheep" selected>小绵羊 JSON</option>
+                        <option value="original">原版JSON</option>
+                        <option value="fuhongsound">FuhongSoundJSON (音符数据)</option>
+                        <option value="mcstructure">mcstructure</option>
+                        <option value="bdx">bdx</option>
+                        <option value="schem">schem</option>
+                        <option value="schematic">schematic</option>
+                        <option value="litematic">litematic (Java投影)</option>
+                        <option value="nbt">nbt (Java版结构)</option>
+                        <option value="mcworld">mcworld (基岩版存档)</option>
+                        <option value="mcfunction">mcfunction</option>
+                        <option value="txt">TXT 命令列表</option>
+                        <option value="sibi">sibi (方块列表JSON)</option>
+                        <option value="reb">reb (压缩JSON建筑)</option>
+                        <option value="qingxu">qingxu (情绪JSON)</option>
+                        <option value="timebuilder">timebuilder JSON</option>
+                        <option value="kbdx">kbdx (网易建筑)</option>
+                        <option value="ibi">ibi (IBImport命令)</option>
+                        <option value="bds">bds (二进制方块流)</option>
+                        <option value="tibi">tibi (压缩方块数据)</option>
+                        <option value="bcf">bcf (BCF格式)</option>
+                        <option value="runaway_json">RunawayJson (方块列表JSON)</option>
+</select>
+                </div>
+            </div>
+            <div class="param-hint" style="margin-top:10px;">上传文件后自动识别源格式（按扩展名 + 内容特征判断），目标格式支持全部 20+ 种格式互转；tibi / bcf 导出功能正在更新中</div>
+        </div>
+
+        <div id="jc-upload-zone">
+            <div class="upload-zone" id="jc-file-zone">
+                <span class="upload-zone-icon"><i class="fa-solid fa-folder-open"></i></span>
+                <div class="upload-zone-text">点击选择或拖拽文件到此处</div>
+                <div class="upload-zone-hint">支持 mcstructure / bdx / schem / schematic / litematic / nbt / JSON / mcworld / mcfunction / sibi / reb / kbdx / ibi / tibi / bds / bcf 等 20+ 种格式，自动识别</div>
+                <input type="file" id="jc-file" accept=".json,.mcstructure,.bdx,.schem,.schematic,.litematic,.nbt,.mcworld,.zip,.mcfunction,.sibi,.reb,.kbdx,.ibi,.tibi,.bds,.bcf">
+            </div>
+        </div>
+
+        <div id="jc-file-info"></div>
+
+        <div class="params-panel" id="jc-mcf-params" style="display:none;">
+            <div class="params-title">mcfunction 转换参数</div>
+            <div class="params-grid">
+                <div class="param-item" style="grid-column:1/-1;">
+                    <label class="param-label">命令储存方式</label>
+                    <input type="text" class="param-input" id="jc-mcf-pattern" value="%{command}%" style="width:100%;">
+                    <div class="param-hint">用 %{command}% 代表命令位置</div>
+                </div>
+
+                <div class="param-item">
+                    <label class="param-label">X轴长度（每行方块数）</label>
+                    <div class="param-range-row">
+                        <input type="range" id="jc-cmd-x-range" min="1" max="256" value="8">
+                        <input type="number" class="param-input" id="jc-cmd-x" min="1" max="9999" value="8" style="width:70px;">
+                    </div>
+                </div>
+
+                <div class="param-item">
+                    <label class="param-label">Z轴长度（每层行数）</label>
+                    <div class="param-range-row">
+                        <input type="range" id="jc-cmd-z-range" min="1" max="256" value="8">
+                        <input type="number" class="param-input" id="jc-cmd-z" min="1" max="9999" value="8" style="width:70px;">
+                    </div>
+                </div>
+
+                <div class="param-item">
+                    <label class="param-label">命令版本</label>
+                    <select class="param-select" id="jc-mcf-version">
+                        <option value="new" selected>新规范 (1.19+)</option>
+                        <option value="formal">旧规范 (1.13)</option>
+                    </select>
+                </div>
+
+                <div class="param-item">
+                    <label class="param-label">启用 CBD 扩展</label>
+                    <select class="param-select" id="jc-mcf-cbd">
+                        <option value="0" selected>不启用</option>
+                        <option value="1">启用 (.cbd 文件)</option>
+                    </select>
+                    <div class="param-hint">CBD 格式支持命令方块朝向、条件执行等扩展</div>
+                </div>
+
+                <div class="param-item" id="jc-cmd-height-estimate" style="grid-column:1/-1;">
+                    <div class="param-hint" style="color:var(--mc-text);">预计高度：-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="params-panel" id="jc-mcworld-params" style="display:none;">
+            <div class="params-title">导出范围（mcworld 源）</div>
+            <div class="params-grid">
+                <div class="param-item">
+                    <label class="param-label">起点坐标 [x, y, z]</label>
+                    <div style="display:flex;gap:5px;">
+                        <input type="number" class="param-input" id="jc-mcw-x1" placeholder="X" style="width:33%">
+                        <input type="number" class="param-input" id="jc-mcw-y1" placeholder="Y" style="width:33%">
+                        <input type="number" class="param-input" id="jc-mcw-z1" placeholder="Z" style="width:33%">
+                    </div>
+                </div>
+                <div class="param-item">
+                    <label class="param-label">终点坐标 [x, y, z]</label>
+                    <div style="display:flex;gap:5px;">
+                        <input type="number" class="param-input" id="jc-mcw-x2" placeholder="X" style="width:33%">
+                        <input type="number" class="param-input" id="jc-mcw-y2" placeholder="Y" style="width:33%">
+                        <input type="number" class="param-input" id="jc-mcw-z2" placeholder="Z" style="width:33%">
+                    </div>
+                </div>
+                <div class="param-item" style="grid-column:1/-1;">
+                    <div class="param-hint">若文件名含 <code>[x,y,z]~[x,y,z]</code> 会自动填入；范围越大解析越慢</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top:20px;">
+            <button class="btn btn-primary" id="jc-convert-btn"><i class="fa-solid fa-bolt"></i> 开始转换</button>
+        </div>
+
+        <div class="result-area" id="jc-result"></div>
+    </div>
+
+    <!-- 建筑旋转面板 -->
+    <div id="jc-panel-rotate" style="display:none;">
+        <div class="params-panel">
+            <div class="params-title">旋转说明</div>
+        </div>
+
+        <div id="jc-rotate-upload-zone">
+            <div class="upload-zone" id="jc-rotate-file-zone">
+                <span class="upload-zone-icon"><i class="fa-solid fa-arrows-rotate"></i></span>
+                <div class="upload-zone-text">点击选择或拖拽 BDX 建筑文件</div>
+                <div class="upload-zone-hint">仅支持 .bdx 格式</div>
+                <input type="file" id="jc-rotate-file" accept=".bdx">
+            </div>
+        </div>
+
+        <div id="jc-rotate-file-info"></div>
+
+        <div class="params-panel">
+            <div class="params-title">旋转角度</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="radio" name="jc-rotate-angle" value="90" checked> 顺时针 90°
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="radio" name="jc-rotate-angle" value="180"> 顺时针 180°
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input type="radio" name="jc-rotate-angle" value="270"> 顺时针 270°
+                </label>
+            </div>
+        </div>
+
+        <div style="margin-top:20px;">
+            <button class="btn btn-primary" id="jc-rotate-btn"><i class="fa-solid fa-arrows-rotate"></i> 开始旋转</button>
+        </div>
+
+        <div class="result-area" id="jc-rotate-result"></div>
+    </div>
+
+    <!-- 网易存档加解密面板 -->
+    <div id="jc-panel-decrypt" style="display:none;">
+        <div class="params-panel">
+            <div class="params-title">使用说明</div>
+            <div class="param-hint" style="line-height:1.8;">
+                • 支持网易版我的世界加密存档（含 <code>80 1D 30 01</code> / <code>90 1D 30 01</code> 加密头）<br>
+                • 输入可为 <code>.mcworld</code> / <code>.zip</code> / <code>.mcpack</code>，或单个 db 文件（.ldb/.log）<br>
+                • 上传后自动分析加密状态、存档名、LevelDB 可读性<br>
+                • 解密后可直接导入基岩版游戏；加密可将普通存档转回网易格式<br>
+                • 全部由服务器处理，支持 40MB 以内的存档
+            </div>
+        </div>
+
+        <div id="jc-decrypt-upload-zone">
+            <div class="upload-zone" id="jc-decrypt-file-zone">
+                <span class="upload-zone-icon"><i class="fa-solid fa-lock"></i></span>
+                <div class="upload-zone-text">点击选择或拖拽网易版存档文件</div>
+                <div class="upload-zone-hint">支持 .mcworld / .zip / .mcpack / .ldb / .log 格式</div>
+                <input type="file" id="jc-decrypt-file" accept=".mcworld,.zip,.mcpack,.ldb,.log">
+            </div>
+        </div>
+
+        <div id="jc-decrypt-file-info"></div>
+
+        <div class="params-panel" id="jc-decrypt-status-panel" style="display:none;">
+            <div class="params-title">存档状态分析</div>
+            <div id="jc-decrypt-status"></div>
+        </div>
+
+        <div class="params-panel">
+            <div class="params-title">输出格式</div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <select class="param-select" id="jc-decrypt-output" style="width:200px;">
+                    <option value="mcworld" selected>.mcworld（基岩版存档，推荐）</option>
+                    <option value="zip">.zip（压缩包）</option>
+                </select>
+                <span class="param-hint">存档缺少 level.dat 时自动降级为 .zip</span>
+            </div>
+        </div>
+
+        <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="jc-decrypt-btn" disabled><i class="fa-solid fa-lock-open"></i> 解密存档</button>
+            <button class="btn btn-primary" id="jc-encrypt-btn" disabled><i class="fa-solid fa-lock"></i> 加密存档</button>
+        </div>
+
+        <div class="result-area" id="jc-decrypt-result"></div>
+    </div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="lib/zlib.js"></script>
+<script src="lib/nbt.js"></script>
+<script src="lib/brotli-js.js"></script>
+<script src="lib/extra-formats.js"></script>
+<script src="lib/FileSaver.js"></script>
+<script src="js/convert-core.js"></script>
+<script src="js/json-convert.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    
+

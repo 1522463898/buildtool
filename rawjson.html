@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>T显可视化编辑器 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="RawJsonModule" data-page="rawjson" data-tab-title="T显可视化编辑器" data-tab-icon="fa-code">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<style>
+/* ===== T显可视化编辑器（移植自 LonzovTool RawJsonTool，Lonzov 风格）===== */
+.rj-page { display: flex; flex-direction: column; gap: 16px; }
+
+/* 页面标题 */
+.rj-title-row { display: flex; align-items: center; gap: 10px; }
+.rj-title-icon { font-size: 24px; color: var(--text-primary); flex-shrink: 0; }
+.rj-title { font-size: 22px; font-weight: 700; color: var(--text-primary); line-height: 1.3; margin: 0; }
+.rj-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.5; margin: 6px 0 0; }
+
+/* 双栏布局 */
+.rj-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.rj-left-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rj-right-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (max-width: 1023px) { .rj-panels { grid-template-columns: 1fr; } }
+
+/* 白色圆角卡片 */
+.rj-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm); }
+
+/* 指令配置 */
+.rj-config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rj-config-field-target { grid-column: 1 / -1; }
+.rj-config-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.rj-select {
+    width: 100%; padding: 8px 10px;
+    border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-sub); color: var(--text-primary);
+    font-size: 13px; font-family: inherit; outline: none; cursor: pointer;
+    transition: border-color 0.3s var(--bezier), background-color 0.4s var(--bezier), color 0.4s var(--bezier);
+}
+.rj-select:focus { border-color: var(--text-secondary); }
+.rj-target-row { display: flex; gap: 8px; align-items: center; }
+.rj-target-select { flex-shrink: 0; width: 160px; }
+.rj-input {
+    padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-sub); color: var(--text-primary);
+    font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace;
+    font-size: 13px; outline: none; box-sizing: border-box;
+    transition: border-color 0.3s var(--bezier), background-color 0.4s var(--bezier), color 0.4s var(--bezier);
+}
+.rj-input:focus { border-color: var(--text-secondary); }
+.rj-target-input { flex: 1; }
+.rj-target-show {
+    flex: 1; padding: 8px 12px; border-radius: 8px;
+    background: var(--bg-sub); color: var(--text-secondary);
+    font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace;
+    font-size: 13px; transition: background-color 0.4s var(--bezier), color 0.4s var(--bezier);
+}
+
+/* 工具栏 */
+.rj-toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rj-toolbar-left { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.rj-toolbar-count { font-size: 11px; font-weight: 600; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+.rj-toolbar-count strong { color: var(--text-tertiary); font-weight: 400; margin-left: 4px; }
+.rj-tbtn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border: none; background: transparent;
+    color: var(--text-secondary); font-size: 12px; font-weight: 500;
+    border-radius: 6px; cursor: pointer; font-family: inherit;
+    transition: background-color 0.15s var(--bezier), color 0.15s var(--bezier), opacity 0.15s var(--bezier);
+}
+.rj-tbtn i { font-size: 12px; }
+.rj-tbtn:hover:not(:disabled) { background: var(--bg-sub); color: var(--text-primary); }
+.rj-tbtn:active:not(:disabled) { transform: scale(0.97); }
+.rj-tbtn:disabled { opacity: 0.3; cursor: default; }
+.rj-tbtn:disabled:hover { background: transparent; }
+
+/* 列表卡片 */
+.rj-list-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.rj-add-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 12px; border: none; background: var(--text-primary); color: var(--bg-card);
+    font-size: 12px; font-weight: 500; border-radius: 6px; cursor: pointer; font-family: inherit;
+    transition: background-color 0.15s var(--bezier), transform 0.1s var(--bezier), opacity 0.15s var(--bezier);
+}
+.rj-add-btn i { font-size: 12px; }
+.rj-add-btn:hover { opacity: 0.85; }
+.rj-add-btn:active { transform: scale(0.97); }
+
+.rj-list-body { min-height: 60px; }
+.rj-empty-state {
+    display: flex; align-items: center; justify-content: center;
+    padding: 40px 16px; color: var(--text-tertiary); font-size: 13px;
+    border: 2px dashed var(--border-color); border-radius: 8px;
+    transition: color 0.4s var(--bezier), border-color 0.4s var(--bezier);
+}
+
+/* 插入间隙 */
+.rj-insert-gap { height: 20px; margin: 4px 0; position: relative; opacity: 0; cursor: pointer; transition: opacity 0.2s ease; display: none; }
+@media (hover: hover) { .rj-insert-gap:hover { opacity: 1; } }
+@media (min-width: 640px) { .rj-insert-gap { display: block; } }
+.rj-insert-line { position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: var(--text-secondary); border-radius: 1px; }
+.rj-insert-plus {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 24px; height: 24px;
+    background: var(--text-secondary); color: var(--bg-card); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+/* 元素节点 */
+.rj-node { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; transition: all 0.15s var(--bezier), background-color 0.4s var(--bezier), border-color 0.4s var(--bezier); }
+.rj-node:hover { border-color: var(--text-secondary); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04); transform: translateY(-1px); }
+.rj-node:active { transform: scale(0.995); }
+.rj-node-error { border-color: var(--mc-redstone) !important; background: color-mix(in srgb, var(--mc-redstone) 6%, var(--bg-card)) !important; }
+.rj-node-warning { border-color: var(--mc-gold) !important; background: color-mix(in srgb, var(--mc-gold) 7%, var(--bg-card)) !important; }
+.rj-node-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rj-node-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow: hidden; }
+.rj-node-type-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; letter-spacing: 0.3px; }
+.rj-type-text, .rj-type-sel, .rj-type-scr, .rj-type-trn { background: var(--bg-sub); color: var(--text-secondary); }
+.rj-type-err { background: var(--mc-redstone); color: #fff; }
+.rj-node-text {
+    font-size: 12px; color: var(--text-primary);
+    font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: color 0.4s var(--bezier);
+}
+.rj-node-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.rj-act-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; padding: 0;
+    border: none; background: transparent; border-radius: 6px;
+    color: var(--text-secondary); cursor: pointer; font-size: 12px;
+    transition: background-color 0.15s var(--bezier), color 0.15s var(--bezier);
+}
+.rj-act-btn:hover:not(:disabled) { background: var(--bg-sub); }
+.rj-act-btn:active:not(:disabled) { transform: scale(0.95); }
+.rj-act-btn:disabled { opacity: 0.3; cursor: default; }
+.rj-act-btn:disabled:hover { background: transparent; }
+.rj-act-btn--primary { color: var(--text-primary); }
+.rj-act-danger-confirmed,
+.rj-act-danger-confirmed:hover { background: var(--mc-redstone) !important; color: #fff !important; }
+
+/* 验证错误/警告 */
+.rj-error-box { margin-top: 12px; background: var(--bg-sub); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; }
+.rj-error-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); margin: 2px 0; }
+.rj-warning-box { margin-top: 8px; background: var(--bg-sub); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; }
+.rj-warning-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); margin: 2px 0; }
+
+/* 右栏输出卡片 */
+.rj-output-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.rj-output-title { font-size: 11px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px; }
+.rj-output-badge {
+    font-size: 10px; color: var(--text-tertiary);
+    font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace;
+    background: var(--bg-sub); padding: 2px 8px; border-radius: 4px;
+}
+.rj-output-actions { display: flex; gap: 2px; }
+.rj-qh-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 8px; border: none; background: transparent;
+    color: var(--text-secondary); font-size: 11px; font-weight: 500;
+    border-radius: 6px; cursor: pointer; font-family: inherit;
+    transition: background-color 0.15s var(--bezier), color 0.15s var(--bezier);
+}
+.rj-qh-btn i { font-size: 12px; }
+.rj-qh-btn:hover { background: var(--bg-sub); }
+.rj-qh-btn:active { transform: scale(0.97); }
+.rj-qh-btn--active { color: var(--text-primary); }
+.rj-copy-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 12px; border: 1px solid var(--border-color);
+    background: var(--bg-card); color: var(--text-primary);
+    font-size: 12px; font-weight: 500; border-radius: 6px;
+    cursor: pointer; font-family: inherit;
+    transition: background-color 0.15s var(--bezier), border-color 0.3s var(--bezier);
+}
+.rj-copy-btn i { font-size: 12px; }
+.rj-copy-btn:hover { background: var(--bg-sub); }
+.rj-copy-btn:active { transform: scale(0.97); }
+
+/* 预览框：模拟游戏内深色背景，两种主题下都保持深色 */
+.rj-preview-box { background: #1B1B1B; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); padding: 12px 16px; min-height: 60px; display: flex; align-items: center; justify-content: center; overflow-x: auto; }
+.rj-preview-content { display: inline-block; font-size: 14px; text-align: left; white-space: pre-line; max-width: 100%; overflow-x: auto; letter-spacing: 0.8px; }
+.rj-preview-footer {
+    display: flex; justify-content: space-between; gap: 8px; margin-top: 6px;
+    font-size: 10px; color: var(--text-tertiary);
+    font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace;
+}
+.rj-json-textarea {
+    width: 100%; height: 100px; padding: 10px 12px;
+    border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-sub); color: var(--text-primary);
+    font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace;
+    font-size: 12px; line-height: 1.6;
+    resize: none; outline: none; box-sizing: border-box;
+}
+.rj-cmd-box { padding: 10px 12px; background: var(--bg-sub); border: 1px solid var(--border-color); border-radius: 8px; overflow-x: auto; }
+.rj-cmd-input { width: 100%; background: transparent; border: none; color: var(--text-primary); font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace; font-size: 12px; outline: none; word-break: break-all; box-sizing: border-box; }
+
+/* § 颜色渲染（照搬 vendor/mcfc/mcfc.css，字体换站点等宽栈） */
+.mcfc { font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace; }
+.randomChar { display: inline-block; white-space: nowrap; }
+.charWidth1 { width: 5px; }
+.charWidth2 { width: 8px; }
+.charWidth3 { width: 10px; }
+.charWidth4 { width: 12px; }
+
+/* 弹窗：fixed 遮罩 + 居中卡片，0.2s 淡入 */
+.rj-modal { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; }
+.rj-modal.open { display: flex; }
+.rj-modal-mask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); animation: rjFadeIn 0.2s ease; }
+.rj-modal-card {
+    position: relative; background: var(--bg-card);
+    border: 1px solid var(--border-color); border-radius: 16px;
+    box-shadow: var(--shadow-md);
+    width: calc(100% - 32px); max-width: 520px; max-height: calc(100vh - 48px);
+    display: flex; flex-direction: column;
+    animation: rjCardIn 0.2s ease;
+}
+.rj-modal-card--wide { max-width: 640px; max-height: calc(100vh - 110px); }
+@keyframes rjFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rjCardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 640px) { .rj-modal-card, .rj-modal-card--wide { max-height: calc(100vh - 120px); } }
+.rj-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px 12px; }
+.rj-modal-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.rj-modal-x {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; padding: 0;
+    border: none; background: transparent; color: var(--text-secondary);
+    border-radius: 6px; cursor: pointer; font-size: 13px;
+    transition: background-color 0.15s var(--bezier);
+}
+.rj-modal-x:hover { background: var(--bg-sub); }
+.rj-modal-body { padding: 0 20px 16px; overflow-y: auto; flex: 1; min-height: 0; }
+.rj-modal-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid var(--border-color); }
+
+/* 弹窗按钮 */
+.rj-btn {
+    height: 34px; padding: 0 20px; border-radius: 8px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s var(--bezier); white-space: nowrap;
+    display: inline-flex; align-items: center;
+    border: none; font-family: inherit;
+}
+.rj-btn-fill { background: var(--text-primary); color: var(--bg-card); }
+.rj-btn-fill:hover { opacity: 0.85; }
+.rj-btn-outline { border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); }
+.rj-btn-outline:hover { background: var(--bg-sub); }
+
+/* 编辑表单 */
+.rj-edit-form { display: flex; flex-direction: column; gap: 14px; }
+.rj-edit-field { display: flex; flex-direction: column; gap: 4px; }
+.rj-edit-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rj-edit-label { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; }
+.rj-edit-input, .rj-edit-textarea {
+    width: 100%; padding: 8px 12px;
+    border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-sub); color: var(--text-primary);
+    font-size: 13px;
+    font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace;
+    outline: none; box-sizing: border-box;
+    transition: border-color 0.3s var(--bezier), background-color 0.4s var(--bezier), color 0.4s var(--bezier);
+}
+.rj-edit-input:focus, .rj-edit-textarea:focus { border-color: var(--text-secondary); }
+.rj-edit-textarea { resize: vertical; line-height: 1.5; }
+
+.rj-with-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.rj-with-empty { font-size: 12px; color: var(--text-tertiary); font-style: italic; }
+.rj-with-row { display: flex; gap: 6px; align-items: center; }
+.rj-with-input { flex: 1; }
+
+.rj-with-el-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; background: var(--bg-sub);
+    border: 1px solid var(--border-color); border-radius: 8px;
+}
+.rj-with-el-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--bg-sub); color: var(--text-secondary); flex-shrink: 0; letter-spacing: 0.5px; }
+.rj-with-el-preview { flex: 1; min-width: 0; font-size: 12px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace; }
+.rj-with-el-actions { display: flex; gap: 2px; flex-shrink: 0; }
+
+.rj-btn-minor {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 8px 10px; border: none; background: transparent;
+    color: var(--text-secondary); font-size: 12px; font-weight: 500;
+    border-radius: 6px; cursor: pointer; font-family: inherit;
+    transition: background-color 0.15s var(--bezier), color 0.15s var(--bezier);
+}
+.rj-btn-minor i { font-size: 12px; }
+.rj-btn-minor:hover:not(:disabled) { background: var(--bg-sub); }
+.rj-btn-minor:active { transform: scale(0.97); }
+.rj-btn-minor:disabled { opacity: 0.3; cursor: default; }
+.rj-btn-minor:disabled:hover { background: transparent; }
+.rj-btn-minor.rj-btn-add { gap: 5px; padding: 6px 10px; }
+.rj-btn-delete {
+    display: inline-flex; align-items: center; justify-content: center;
+    align-self: stretch; flex-shrink: 0; width: 34px; padding: 0;
+    border: none; background: transparent; color: var(--text-secondary);
+    border-radius: 6px; cursor: pointer; font-family: inherit;
+    transition: background-color 0.15s var(--bezier), color 0.15s var(--bezier);
+}
+.rj-btn-delete i { font-size: 12px; }
+.rj-btn-delete:hover { background: var(--bg-sub); }
+.rj-btn-danger-confirmed,
+.rj-btn-danger-confirmed:hover { background: var(--mc-redstone) !important; color: #fff !important; }
+
+/* 导入弹窗 */
+.rj-import-hint { font-size: 12px; color: var(--text-secondary); margin: 0 0 10px; line-height: 1.5; }
+.rj-import-textarea {
+    width: 100%; min-height: 160px; padding: 8px 12px;
+    border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-sub); color: var(--text-primary);
+    font-size: 13px; resize: vertical;
+    font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace;
+    outline: none; box-sizing: border-box;
+}
+.rj-import-textarea:focus { border-color: var(--text-secondary); }
+.rj-import-error { margin-top: 10px; padding: 8px 12px; background: var(--bg-sub); border: 1px solid var(--border-color); border-radius: 6px; font-size: 12px; color: var(--text-secondary); }
+
+/* 颜色表弹窗 */
+.rj-color-section { margin-bottom: 16px; }
+.rj-color-section:last-child { margin-bottom: 0; }
+.rj-color-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.rj-color-section-title { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; }
+.rj-color-section-hint { font-size: 10px; color: var(--text-tertiary); }
+.rj-color-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 480px) { .rj-color-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 640px) { .rj-color-grid { grid-template-columns: repeat(4, 1fr); } }
+.rj-color-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px;
+    background: var(--bg-sub); border-radius: 6px; border: 1px solid var(--border-color);
+    cursor: pointer; transition: all 0.15s var(--bezier);
+}
+.rj-color-item:hover { border-color: var(--text-secondary); background: var(--bg-card); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); }
+.rj-color-item:active { transform: scale(0.98); }
+.rj-color-box { width: 24px; height: 24px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.1); flex-shrink: 0; }
+.rj-color-info { flex: 1; min-width: 0; }
+.rj-color-code { font-family: 'Cascadia Code', 'Fira Code', 'SF Mono', Consolas, monospace; font-size: 12px; font-weight: 600; color: var(--text-primary); }
+.rj-color-name { font-size: 10px; color: var(--text-tertiary); display: block; }
+.rj-color-footer-hint { font-size: 11px; color: var(--text-tertiary); margin-right: auto; }
+
+/* 复制短提示 */
+.rj-toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    color: var(--text-primary); padding: 8px 16px; border-radius: 8px;
+    font-size: 13px; z-index: 1100; box-shadow: var(--shadow-md);
+    opacity: 1; transition: opacity 0.3s var(--bezier); pointer-events: none;
+}
+.rj-toast-error { border-color: var(--mc-redstone); color: var(--mc-redstone); }
+
+/* 响应式 */
+@media (max-width: 480px) {
+    .rj-config-grid { grid-template-columns: 1fr; }
+    .rj-config-field-target { grid-column: 1; }
+    .rj-target-row { flex-direction: column; }
+    .rj-target-select { width: 100%; }
+    .rj-toolbar-row { flex-direction: column; align-items: stretch; }
+    .rj-toolbar-count { text-align: right; }
+    .rj-node-main { flex-direction: column; align-items: stretch; gap: 8px; }
+    .rj-node-actions { justify-content: flex-end; }
+    .rj-edit-field-row { grid-template-columns: 1fr; }
+}
+</style>
+<div class="tool-page rj-page">
+    <div class="rj-page-header">
+        <div class="rj-title-row">
+            <i class="fa-solid fa-code rj-title-icon" aria-hidden="true"></i>
+            <h1 class="rj-title">T显可视化编辑器</h1>
+        </div>
+        <p class="rj-desc">可视化编辑 rawJSON，导出 titleraw/tellraw 命令</p>
+    </div>
+
+    <!-- 双栏布局 -->
+    <div class="rj-panels">
+        <!-- 左栏：指令配置 + 元素列表 -->
+        <div class="rj-left-col">
+            <div class="rj-card rj-config-card">
+                <div class="rj-config-grid">
+                    <div class="rj-config-field">
+                        <label class="rj-config-label" for="rj-cmdtype">指令类型</label>
+                        <select id="rj-cmdtype" class="rj-select">
+                            <option value="tellraw">/tellraw</option>
+                            <option value="titleraw">/titleraw</option>
+                        </select>
+                    </div>
+                    <div class="rj-config-field" id="rj-pos-field">
+                        <label class="rj-config-label" for="rj-titlepos">显示位置</label>
+                        <select id="rj-titlepos" class="rj-select">
+                            <option value="actionbar">actionbar</option>
+                            <option value="title">title</option>
+                            <option value="subtitle">subtitle</option>
+                        </select>
+                    </div>
+                    <div class="rj-config-field rj-config-field-target">
+                        <label class="rj-config-label" for="rj-targetsel">目标</label>
+                        <div class="rj-target-row">
+                            <select id="rj-targetsel" class="rj-select rj-target-select">
+                                <option value="@s">@s (执行者)</option>
+                                <option value="@a">@a (所有玩家)</option>
+                                <option value="@r">@r (随机玩家)</option>
+                                <option value="@p">@p (最近玩家)</option>
+                                <option value="@n">@n (最近实体)</option>
+                                <option value="@e">@e (所有实体)</option>
+                                <option value="custom">自定义</option>
+                            </select>
+                            <input type="text" id="rj-target-custom" class="rj-input rj-target-input" placeholder="@a[tag=vip]" spellcheck="false" autocomplete="off" style="display:none;">
+                            <div class="rj-target-show" id="rj-target-show">@a</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具栏 -->
+            <div class="rj-toolbar-row">
+                <div class="rj-toolbar-left">
+                    <button type="button" class="rj-tbtn" id="rj-btn-import"><i class="fa-solid fa-file-import" aria-hidden="true"></i>导入</button>
+                    <button type="button" class="rj-tbtn" id="rj-btn-example"><i class="fa-solid fa-book-open" aria-hidden="true"></i>示例</button>
+                    <button type="button" class="rj-tbtn" id="rj-btn-colors"><i class="fa-solid fa-palette" aria-hidden="true"></i>颜色表</button>
+                    <button type="button" class="rj-tbtn" id="rj-btn-undo" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>撤销</button>
+                    <button type="button" class="rj-tbtn" id="rj-btn-redo" disabled><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>重做</button>
+                </div>
+                <span class="rj-toolbar-count">元素 <strong id="rj-count">0</strong></span>
+            </div>
+
+            <!-- 元素列表卡片 -->
+            <div class="rj-card rj-list-card">
+                <div class="rj-list-header">
+                    <button type="button" class="rj-add-btn" id="rj-btn-add"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>添加元素</span></button>
+                    <button type="button" class="rj-tbtn" id="rj-btn-clear"><i class="fa-solid fa-trash" aria-hidden="true"></i>清空</button>
+                </div>
+                <div class="rj-list-body" id="rj-list"></div>
+                <div id="rj-validation"></div>
+            </div>
+        </div>
+
+        <!-- 右栏：预览 + 输出 -->
+        <div class="rj-right-col">
+            <!-- 预览 -->
+            <div class="rj-card rj-output-card">
+                <div class="rj-output-header">
+                    <span class="rj-output-title">预览</span>
+                    <span class="rj-output-badge" id="rj-mode-label">tellraw</span>
+                </div>
+                <div class="rj-preview-box">
+                    <div class="rj-preview-content mcfc" id="rj-preview"><span style="color:#AAAAAA">预览</span></div>
+                </div>
+                <div class="rj-preview-footer">
+                    <span>支持 § 颜色代码 + \n 换行</span>
+                    <span id="rj-cmd-length">0 字符</span>
+                </div>
+            </div>
+
+            <!-- JSON 输出 -->
+            <div class="rj-card rj-output-card">
+                <div class="rj-output-header">
+                    <span class="rj-output-title">JSON 输出</span>
+                    <div class="rj-output-actions">
+                        <button type="button" class="rj-qh-btn rj-qh-btn--active" id="rj-btn-format"><i class="fa-solid fa-code" aria-hidden="true"></i><span>格式化</span></button>
+                        <button type="button" class="rj-qh-btn" id="rj-btn-minify"><i class="fa-solid fa-compress" aria-hidden="true"></i><span>压缩</span></button>
+                    </div>
+                </div>
+                <textarea class="rj-json-textarea" id="rj-json-output" readonly spellcheck="false"></textarea>
+            </div>
+
+            <!-- 命令输出 -->
+            <div class="rj-card rj-output-card">
+                <div class="rj-output-header">
+                    <span class="rj-output-title">命令</span>
+                    <button type="button" class="rj-copy-btn" id="rj-btn-copycmd"><i class="fa-solid fa-copy" aria-hidden="true"></i>复制命令</button>
+                </div>
+                <div class="rj-cmd-box">
+                    <input class="rj-cmd-input" id="rj-command" readonly spellcheck="false">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑弹窗（表单内容由 js/rawjson.js 生成） -->
+    <div class="rj-modal" id="rj-edit-modal">
+        <div class="rj-modal-mask"></div>
+        <div class="rj-modal-card">
+            <div class="rj-modal-header">
+                <span class="rj-modal-title" id="rj-edit-title">添加元素</span>
+                <button type="button" class="rj-modal-x" id="rj-edit-x" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="rj-modal-body">
+                <div class="rj-edit-form" id="rj-edit-form"></div>
+            </div>
+            <div class="rj-modal-footer">
+                <button type="button" class="rj-btn rj-btn-outline" id="rj-edit-cancel">取消</button>
+                <button type="button" class="rj-btn rj-btn-fill" id="rj-edit-save">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入弹窗 -->
+    <div class="rj-modal" id="rj-import-modal">
+        <div class="rj-modal-mask" id="rj-import-mask"></div>
+        <div class="rj-modal-card">
+            <div class="rj-modal-header">
+                <span class="rj-modal-title">导入指令</span>
+                <button type="button" class="rj-modal-x" id="rj-import-x" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="rj-modal-body">
+                <p class="rj-import-hint">粘贴 tellraw 或 titleraw 指令（开头可加 / 或不加），自动解析 JSON 部分</p>
+                <textarea id="rj-import-text" class="rj-import-textarea" rows="8" placeholder='tellraw @a {"rawtext":[...]} 或 /tellraw @a {...}' spellcheck="false"></textarea>
+                <div class="rj-import-error" id="rj-import-error" style="display:none;"></div>
+            </div>
+            <div class="rj-modal-footer">
+                <button type="button" class="rj-btn rj-btn-outline" id="rj-import-cancel">取消</button>
+                <button type="button" class="rj-btn rj-btn-fill" id="rj-import-parse">解析</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 颜色码表弹窗 -->
+    <div class="rj-modal" id="rj-color-modal">
+        <div class="rj-modal-mask" id="rj-color-mask"></div>
+        <div class="rj-modal-card rj-modal-card--wide">
+            <div class="rj-modal-header">
+                <span class="rj-modal-title">颜色代码参考表</span>
+                <button type="button" class="rj-modal-x" id="rj-color-x" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="rj-modal-body" id="rj-color-body">
+                <div class="rj-color-section">
+                    <div class="rj-color-section-header">
+                        <span class="rj-color-section-title">标准颜色</span>
+                        <span class="rj-color-section-hint">点击复制</span>
+                    </div>
+                    <div class="rj-color-grid">
+                                                <div class="rj-color-item" data-code="0">
+                            <div class="rj-color-box" style="background: #000000;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§0</span>
+                                <span class="rj-color-name">黑色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="1">
+                            <div class="rj-color-box" style="background: #0000AA;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§1</span>
+                                <span class="rj-color-name">深蓝色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="2">
+                            <div class="rj-color-box" style="background: #00AA00;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§2</span>
+                                <span class="rj-color-name">深绿色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="3">
+                            <div class="rj-color-box" style="background: #00AAAA;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§3</span>
+                                <span class="rj-color-name">青色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="4">
+                            <div class="rj-color-box" style="background: #AA0000;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§4</span>
+                                <span class="rj-color-name">深红色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="5">
+                            <div class="rj-color-box" style="background: #AA00AA;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§5</span>
+                                <span class="rj-color-name">紫色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="6">
+                            <div class="rj-color-box" style="background: #FFAA00;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§6</span>
+                                <span class="rj-color-name">金色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="7">
+                            <div class="rj-color-box" style="background: #AAAAAA;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§7</span>
+                                <span class="rj-color-name">灰色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="8">
+                            <div class="rj-color-box" style="background: #555555;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§8</span>
+                                <span class="rj-color-name">深灰色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="9">
+                            <div class="rj-color-box" style="background: #5555FF;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§9</span>
+                                <span class="rj-color-name">蓝色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="a">
+                            <div class="rj-color-box" style="background: #55FF55;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§a</span>
+                                <span class="rj-color-name">绿色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="b">
+                            <div class="rj-color-box" style="background: #55FFFF;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§b</span>
+                                <span class="rj-color-name">浅青色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="c">
+                            <div class="rj-color-box" style="background: #FF5555;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§c</span>
+                                <span class="rj-color-name">红色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="d">
+                            <div class="rj-color-box" style="background: #FF55FF;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§d</span>
+                                <span class="rj-color-name">粉色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="e">
+                            <div class="rj-color-box" style="background: #FFFF55;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§e</span>
+                                <span class="rj-color-name">黄色</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="f">
+                            <div class="rj-color-box" style="background: #FFFFFF;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§f</span>
+                                <span class="rj-color-name">白色</span>
+                            </div>
+                        </div>
+                                            </div>
+                </div>
+                <div class="rj-color-section">
+                    <div class="rj-color-section-header">
+                        <span class="rj-color-section-title">材料颜色 (1.16.0+)</span>
+                    </div>
+                    <div class="rj-color-grid">
+                                                <div class="rj-color-item" data-code="g">
+                            <div class="rj-color-box" style="background: #DDD605;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§g</span>
+                                <span class="rj-color-name">Minecoin金</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="h">
+                            <div class="rj-color-box" style="background: #E3D4D1;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§h</span>
+                                <span class="rj-color-name">材料石英</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="i">
+                            <div class="rj-color-box" style="background: #CECACA;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§i</span>
+                                <span class="rj-color-name">材料铁</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="j">
+                            <div class="rj-color-box" style="background: #443A3B;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§j</span>
+                                <span class="rj-color-name">材料下界合金</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="m">
+                            <div class="rj-color-box" style="background: #971607;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§m</span>
+                                <span class="rj-color-name">材料红石</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="n">
+                            <div class="rj-color-box" style="background: #B4684D;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§n</span>
+                                <span class="rj-color-name">材料铜</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="p">
+                            <div class="rj-color-box" style="background: #DEB12D;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§p</span>
+                                <span class="rj-color-name">材料金</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="q">
+                            <div class="rj-color-box" style="background: #47A036;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§q</span>
+                                <span class="rj-color-name">材料绿宝石</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="s">
+                            <div class="rj-color-box" style="background: #2CBAA8;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§s</span>
+                                <span class="rj-color-name">材料钻石</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="t">
+                            <div class="rj-color-box" style="background: #21497B;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§t</span>
+                                <span class="rj-color-name">材料青金石</span>
+                            </div>
+                        </div>
+                                                <div class="rj-color-item" data-code="u">
+                            <div class="rj-color-box" style="background: #9A5CC6;"></div>
+                            <div class="rj-color-info">
+                                <span class="rj-color-code">§u</span>
+                                <span class="rj-color-name">材料紫水晶</span>
+                            </div>
+                        </div>
+                                            </div>
+                </div>
+            </div>
+            <div class="rj-modal-footer">
+                <span class="rj-color-footer-hint">点击颜色项可复制 § 代码</span>
+                <button type="button" class="rj-btn rj-btn-fill" id="rj-color-close">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="js/rawjson.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

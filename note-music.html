@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>音轨解析器（NoteBOT） - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="NoteMusicModule" data-page="note-music" data-tab-title="音轨解析器（NoteBOT）" data-tab-icon="fa-file-audio">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+            <div class="tool-page">
+                <div class="page-header">
+                    <h1 class="page-title"><i class="fa-solid fa-file-audio"></i> 音轨解析器</h1>
+                    <p class="page-desc">上传 MIDI 文件，按双轨道方案生成音符盒播放数据。打击乐通道自动分配到沙子/玻璃，超出 25 个音高自动跨层，支持钢琴/全乐器/混合三种模式。</p>
+                </div>
+
+                <div id="nm-upload-zone">
+                    <div class="upload-zone" id="nm-midi-file-zone">
+                        <span class="upload-zone-icon"><i class="fa-solid fa-music"></i></span>
+                        <div class="upload-zone-text">点击选择或拖拽 MIDI 文件到此处</div>
+                        <div class="upload-zone-hint">支持 .mid / .midi 格式</div>
+                        <input type="file" id="nm-midi-file" accept=".mid,.midi,audio/midi">
+                    </div>
+                </div>
+
+                <div id="nm-file-info"></div>
+
+                <div id="nm-info-panel" class="params-panel" style="display:none;">
+                    <div class="params-title"><i class="fa-solid fa-chart-simple"></i> MIDI 文件信息</div>
+                    <div id="nm-info-content" style="padding:8px 0;font-size:13px;line-height:1.8;"></div>
+                </div>
+
+                <div class="params-panel" id="nm-params" style="display:none;">
+                    <div class="params-title">转换参数</div>
+                    <div class="params-grid">
+                        <div class="param-item">
+                            <label class="param-label">转换模式</label>
+                            <select class="param-select" id="nm-convert-mode">
+                                <option value="piano"><i class="fa-solid fa-music"></i> 钢琴模式（全部进空气）</option>
+                                <option value="full"><i class="fa-solid fa-music"></i> 全乐器模式（自动跨层）</option>
+                                <option value="hybrid" selected><i class="fa-solid fa-wand-magic-sparkles"></i> 混合模式（钢琴+全乐器叠加）</option>
+                            </select>
+                            <div class="param-hint" id="nm-mode-hint">推荐：所有音符进钢琴，同时非钢琴乐器叠加到各自乐器层</div>
+                        </div>
+
+                        <div class="param-item">
+                            <label class="param-label">打击乐通道</label>
+                            <input type="number" class="param-input" id="nm-perc-channel" value="10" min="1" max="16" style="width:80px;">
+                            <div class="param-hint">标准 MIDI 为 10（内部按通道 9 处理）</div>
+                        </div>
+
+                        <div class="param-item">
+                            <label class="param-label">速度倍率</label>
+                            <input type="number" class="param-input" id="nm-speed" value="1.0" step="0.1" min="0.5" max="2.0" style="width:80px;">
+                            <div class="param-hint">1.0 = 原速；2.0 = 两倍速；0.5 = 半速</div>
+                        </div>
+
+                        <div class="param-item">
+                            <label class="param-label">最小间隔 (ms)</label>
+                            <input type="number" class="param-input" id="nm-min-gap" value="30" min="10" max="200" style="width:80px;">
+                            <div class="param-hint">相邻事件最小时间间隔，避免音符过密</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
+                        <button class="btn btn-primary" id="nm-convert-btn" disabled><i class="fa-solid fa-file-audio"></i> 先选择 MIDI 文件</button>
+                    </div>
+                </div>
+
+                <div id="nm-stats" class="result-area"></div>
+
+                <div class="params-panel" id="nm-output-panel" style="display:none;">
+                    <div class="params-title"><i class="fa-solid fa-scroll"></i> 生成的脚本</div>
+                    <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;">
+                        <button class="btn btn-secondary" id="nm-copy-btn"><i class="fa-solid fa-clipboard"></i> 复制代码</button>
+                        <button class="btn btn-secondary" id="nm-export-btn"><i class="fa-solid fa-floppy-disk"></i> 导出 JS 文件</button>
+                    </div>
+                    <pre id="nm-output-code" style="background:var(--mc-bg-darker);color:var(--mc-text);padding:15px;border-radius:8px;overflow-x:auto;font-size:11px;max-height:500px;font-family:'Courier New',monospace;">// 选择 MIDI 文件后点击转换</pre>
+                </div>
+            </div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="lib/FileSaver.js"></script>
+<script src="js/note-music.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

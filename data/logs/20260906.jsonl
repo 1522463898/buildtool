@@ -1,0 +1,45 @@
+{"time":"2026-09-06 15:35:03","tool":"convert","ip":"223.155.68.203","status":"error","detail":"mcstructure: 未解析出任何方块","size":0}
+{"time":"2026-09-06 15:35:08","tool":"convert","ip":"223.155.68.203","status":"error","detail":"mcstructure: 未解析出任何方块","size":0}
+{"time":"2026-09-06 15:37:55","tool":"ai_builder","ip":"175.3.93.32","status":"ok","detail":"prompt 51B, code 8604B","size":8624}
+{"time":"2026-09-06 15:40:08","tool":"ai_builder","ip":"175.3.93.32","status":"ok","detail":"prompt 18B, code 5654B","size":5674}
+{"time":"2026-09-06 15:40:25","tool":"ai_builder","ip":"175.3.93.32","status":"ok","detail":"prompt 1146B, code 3762B","size":3782}
+{"time":"2026-09-06 15:41:19","tool":"pixel","ip":"175.3.93.32","status":"ok","detail":"image_download_1773543362365.jpg -> fuhong","size":0}
+{"time":"2026-09-06 15:41:37","tool":"pixel","ip":"175.3.93.32","status":"error","detail":"imagealphablending(): Argument #1 ($image) must be of type GdImage, bool given","size":0}
+{"time":"2026-09-06 15:41:41","tool":"pixel","ip":"175.3.93.32","status":"error","detail":"imagealphablending(): Argument #1 ($image) must be of type GdImage, bool given","size":0}
+{"time":"2026-09-06 15:42:00","tool":"convert","ip":"223.155.68.203","status":"error","detail":"mcstructure: 未解析出任何方块","size":0}
+{"time":"2026-09-06 15:42:35","tool":"pixel","ip":"175.3.93.32","status":"ok","detail":"image_download_1773543362365.jpg -> fuhong","size":0}
+{"time":"2026-09-06 17:18:04","tool":"convert","ip":"183.219.183.181","status":"ok","detail":"挺好看的房子2.schem -> fuhongbuild","size":334454}
+{"time":"2026-09-06 17:34:36","tool":"convert","ip":"223.160.219.114","status":"error","detail":"bdx: 未解析出任何方块","size":0}
+{"time":"2026-09-06 17:34:38","tool":"convert","ip":"223.160.219.114","status":"error","detail":"bdx: 未解析出任何方块","size":0}
+{"time":"2026-09-06 18:22:34","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"私.mcworld -> schem","size":2221}
+{"time":"2026-09-06 18:22:48","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"空岛区.mcworld -> schem","size":73120}
+{"time":"2026-09-06 18:23:05","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"休闲区.mcworld -> schem","size":47820}
+{"time":"2026-09-06 18:23:25","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"副本选择区.mcworld -> schem","size":65621}
+{"time":"2026-09-06 18:23:38","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"boss6.mcworld -> schem","size":32203}
+{"time":"2026-09-06 18:23:48","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"boss5.mcworld -> schem","size":31138}
+{"time":"2026-09-06 18:24:03","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"boss4.mcworld -> schem","size":37167}
+{"time":"2026-09-06 18:24:15","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"boss3.mcworld -> schem","size":20640}
+{"time":"2026-09-06 18:24:27","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"boss2.mcworld -> schem","size":53282}
+{"time":"2026-09-06 18:24:38","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"boss1.mcworld -> schem","size":26137}
+{"time":"2026-09-06 18:37:30","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 60B, code 9311B","size":9331}
+{"time":"2026-09-06 18:37:51","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 1266B, code 5627B","size":5647}
+{"time":"2026-09-06 18:39:17","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 12B, code 1642B","size":1662}
+{"time":"2026-09-06 18:40:15","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 12B, code 1801B","size":1821}
+{"time":"2026-09-06 18:41:09","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 15B, code 8132B","size":8152}
+{"time":"2026-09-06 18:42:42","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 12B, code 18003B","size":18023}
+{"time":"2026-09-06 18:43:09","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 9B, code 2454B","size":2474}
+{"time":"2026-09-06 18:43:27","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 21B, code 1580B","size":1600}
+{"time":"2026-09-06 18:43:40","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 21B, code 3203B","size":3223}
+{"time":"2026-09-06 18:46:23","tool":"ai_builder","ip":"183.225.110.88","status":"ok","detail":"prompt 31B, code 14581B","size":14601}
+{"time":"2026-09-06 19:04:13","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"boss1.mcworld -> schem","size":165515}
+{"time":"2026-09-06 19:04:25","tool":"convert","ip":"223.160.219.114","status":"ok","detail":"boss3.mcworld -> schem","size":84910}
+{"time":"2026-09-06 20:01:30","tool":"convert","ip":"223.104.76.162","status":"ok","detail":"水上乐园.bdx -> sheep","size":1022821}
+{"time":"2026-09-06 21:13:43","tool":"convert","ip":"211.158.224.218","status":"ok","detail":"Boss极寒剑尊(2).bdx -> mcstructure","size":5456853}
+{"time":"2026-09-06 22:15:40","tool":"ai_builder","ip":"115.60.78.83","status":"ok","detail":"prompt 18B, code 7879B","size":7899}
+{"time":"2026-09-06 23:26:49","tool":"convert","ip":"116.132.164.116","status":"error","detail":".bds 未解析出任何方块","size":0}
+{"time":"2026-09-06 23:27:14","tool":"convert","ip":"116.132.164.116","status":"error","detail":".bds 未解析出任何方块","size":0}
+{"time":"2026-09-06 23:27:37","tool":"convert","ip":"116.132.164.116","status":"error","detail":".bds 未解析出任何方块","size":0}
+{"time":"2026-09-06 23:27:48","tool":"convert","ip":"116.132.164.116","status":"error","detail":".bds 未解析出任何方块","size":0}
+{"time":"2026-09-06 23:27:56","tool":"convert","ip":"116.132.164.116","status":"error","detail":".bds 未解析出任何方块","size":0}
+{"time":"2026-09-06 23:28:07","tool":"convert","ip":"116.132.164.116","status":"error","detail":".bds 未解析出任何方块","size":0}
+{"time":"2026-09-06 23:30:03","tool":"convert","ip":"116.132.164.116","status":"ok","detail":"TS-2万方块丨古风楼房.txt -> schematic","size":3588}

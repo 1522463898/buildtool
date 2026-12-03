@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="cache-control" content="no-cache, no-store, must-revalidate">
+<title>语法转换 - MC建筑工具箱</title>
+<script>
+/* QQ/微信内置浏览器拦截：跳转到引导页（在任何资源加载前执行） */
+(function() {
+    var ua = navigator.userAgent || '';
+    var unblock = new RegExp('[?&]unblock=([^&]*)').exec(location.search);
+    if (unblock && decodeURIComponent(unblock[1]) === 'MySecretToken2024') return;
+    var isWeChat = ua.indexOf('MicroMessenger') !== -1;
+    var isQQ = /\bQQ\/([\d\.]+)/i.test(ua) || /\bMQQBrowser\//i.test(ua) || /\bQQBrowser\//i.test(ua) || /\bTencentTraveler\//i.test(ua)
+        || (ua.toUpperCase().indexOf('QQ') !== -1 && ua.indexOf('MicroMessenger') === -1 && /Windows|Macintosh/i.test(ua));
+    if (isWeChat || isQQ) {
+        location.replace('blocker.html?from=' + encodeURIComponent(location.href));
+    }
+})();
+</script>
+<script>
+/* 主题预置（防闪烁）：在 CSS 加载前根据 localStorage 设置 data-theme */
+(function() {
+    try {
+        var mode = localStorage.getItem('theme_mode') || 'auto';
+        var theme = mode === 'auto'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+})();
+</script>
+<link rel="preload" href="assets/fontawesome/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-module="ExecuteModule" data-page="execute" data-tab-title="语法转换" data-tab-icon="fa-arrow-trend-up">
+
+<!-- 移动端顶栏（毛玻璃，固定在布局外，避免被横向 flex 挤压） -->
+<header class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="菜单">
+        <span></span><span></span><span></span>
+    </button>
+    <span class="mobile-brand">MC建筑工具箱</span>
+    <button class="theme-toggle theme-toggle-mini" id="themeToggleMobile" type="button" aria-label="切换主题">
+        <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIconMobile"></i>
+    </button>
+</header>
+
+<div class="layout">
+    <!-- 左侧栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-inner">
+            <a class="sidebar-logo" href="index.html">
+                <span class="sidebar-logo-icon"><i class="fa-solid fa-cubes"></i></span>
+                <span class="sidebar-logo-text">MC建筑工具箱</span>
+            </a>
+            <nav class="sidebar-nav">
+                                <a class="sidebar-nav-item" href="index.html">
+                    <i class="fa-solid fa-house sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">首页</span>
+                </a>
+                                <a class="sidebar-nav-item" href="donate.html">
+                    <i class="fa-solid fa-hand-holding-heart sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">打赏支持</span>
+                </a>
+                                <a class="sidebar-nav-item" href="feedback.html">
+                    <i class="fa-solid fa-envelope sidebar-nav-icon"></i>
+                    <span class="sidebar-nav-label">问题反馈</span>
+                </a>
+                            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">
+                    <i class="fa-solid fa-desktop theme-toggle-icon" id="themeToggleIcon"></i>
+                    <span class="theme-toggle-label" id="themeToggleLabel">跟随系统</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+    <!-- 全屏遮罩（与侧栏平级：transform 的侧栏会让 fixed 子元素相对自身定位，必须放外面） -->
+    <div class="sidebar-mask" id="sidebarMask"></div>
+
+    <!-- 主内容区（顶部标签栏：像手机后台一样快速切换已打开的工具页） -->
+    <main class="main">
+        <!-- 友情链接（顶部横幅） -->
+        <div class="friend-link-bar">
+            <a href="https://tool.xiaozhouweb.com/" target="_blank" rel="noopener" title="MC建筑分享站 - 搜索并下载喜欢的建筑">
+                <i class="fa-solid fa-link"></i>
+                <span>友情链接：<strong>MC建筑分享站</strong> · 建筑文件分享与下载</span>
+            </a>
+        </div>
+        <div class="workspace-tabs" id="workspaceTabs"></div>
+        <div class="main-inner page-enter">
+<div class="tool-page">
+    <div class="page-header">
+        <h1 class="page-title">语法转换</h1>
+        <p class="page-desc">将旧版 execute 指令语法升级为新版格式（支持多行批量）</p>
+    </div>
+
+    <style>
+    /* 语法转换（自包含样式） */
+    .ex-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: var(--shadow-sm);
+        transition: background-color 0.3s var(--bezier), border-color 0.3s var(--bezier);
+    }
+    .ex-textarea {
+        width: 100%;
+        min-height: 180px;
+        padding: 14px 15px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-primary);
+        font-size: 15px;
+        font-family: Consolas, Monaco, monospace;
+        line-height: 1.6;
+        resize: none;
+        transition: border-color 0.3s var(--bezier), box-shadow 0.3s var(--bezier);
+    }
+    .ex-textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    .ex-textarea::placeholder {
+        color: var(--text-tertiary);
+        font-family: inherit;
+    }
+    .ex-textarea[readonly] {
+        background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+    }
+    .ex-actions {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        padding-top: 2px;
+    }
+    .ex-tip {
+        margin-right: auto;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+    .ex-tip.ex-tip-ok {
+        color: #38a85c;
+    }
+    .ex-tip.ex-tip-err {
+        color: #dd5252;
+    }
+    .ex-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 38px;
+        padding: 0 20px;
+        border: none;
+        border-radius: 8px;
+        background: var(--text-primary);
+        color: var(--bg-card);
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: opacity 0.3s var(--bezier), transform 0.15s var(--bezier);
+    }
+    .ex-btn:hover {
+        opacity: 0.85;
+    }
+    .ex-btn:active {
+        transform: scale(0.97);
+    }
+    .ex-hint {
+        font-size: 12px;
+        color: var(--text-tertiary);
+        line-height: 1.5;
+    }
+    .ex-hint code {
+        font-family: Consolas, Monaco, monospace;
+        font-size: 12px;
+        background: var(--bg-sub);
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        padding: 1px 6px;
+        color: var(--text-secondary);
+    }
+    @media (max-width: 640px) {
+        .ex-panel {
+            padding: 12px;
+            gap: 12px;
+        }
+        .ex-actions {
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .ex-tip {
+            flex-basis: 100%;
+            text-align: center;
+            margin-right: 0;
+        }
+        .ex-btn {
+            padding: 0 16px;
+        }
+        .ex-textarea {
+            padding: 12px;
+            min-height: 130px;
+        }
+    }
+    </style>
+
+    <div class="ex-panel">
+        <textarea id="ex-input" class="ex-textarea" placeholder="在此输入需要转换的旧版 execute 命令..." spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <div class="ex-hint">示例：<code>execute @a ~ ~ ~ detect ~ ~-1 ~ stone 0 say 1</code> → 新版语法。每行一条命令，非 execute 行原样保留。</div>
+        <div class="ex-actions">
+            <span class="ex-tip" id="ex-tip"></span>
+            <button type="button" class="ex-btn" id="ex-convert-btn"><i class="fa-solid fa-right-left"></i>转换</button>
+            <button type="button" class="ex-btn" id="ex-copy-btn"><i class="fa-solid fa-copy"></i>复制</button>
+            <button type="button" class="ex-btn" id="ex-clear-btn"><i class="fa-solid fa-trash-can"></i>清空</button>
+        </div>
+    </div>
+
+    <div class="ex-panel">
+        <textarea id="ex-output" class="ex-textarea" placeholder="转换结果将显示在这里..." spellcheck="false" readonly></textarea>
+    </div>
+</div>
+        </div>
+                <footer class="site-footer">
+            <p>MC建筑工具箱 · <a href="https://github.com/1522463898/buildtool" target="_blank" rel="noopener">GitHub</a> · <a href="https://1522463898.github.io/buildtool/" target="_blank" rel="noopener">GitHub Pages</a> · <a href="https://buildtool.xiaozhouweb.com/" target="_blank" rel="noopener">项目主页</a></p>
+            <p class="site-footer-license">AGPL-3.0 License</p>
+        </footer>
+    </main>
+</div>
+
+<script src="js/execute.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
+    

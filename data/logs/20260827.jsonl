@@ -1,0 +1,8 @@
+{"time":"2026-08-27 18:38:16","tool":"feedback","ip":"127.0.0.1","status":"ok","detail":"问题报告","size":0}
+{"time":"2026-08-27 18:46:13","tool":"text2particle","ip":"127.0.0.1","status":"error","detail":"Call to undefined function imagecreatetruecolor()","size":0}
+{"time":"2026-08-27 18:46:15","tool":"text2particle","ip":"127.0.0.1","status":"error","detail":"Call to undefined function imagecreatetruecolor()","size":0}
+{"time":"2026-08-27 18:46:15","tool":"text2particle","ip":"127.0.0.1","status":"error","detail":"Call to undefined function imagecreatetruecolor()","size":0}
+{"time":"2026-08-27 18:46:15","tool":"text2particle","ip":"127.0.0.1","status":"error","detail":"Call to undefined function imagecreatetruecolor()","size":0}
+{"time":"2026-08-27 18:50:24","tool":"convert","ip":"127.0.0.1","status":"ok","detail":"堕落君王.litematic -> fuhongbuild","size":418668}
+{"time":"2026-08-27 18:50:32","tool":"animation","ip":"127.0.0.1","status":"ok","detail":"animation_20260827_185032.txt","size":111}
+{"time":"2026-08-27 18:50:39","tool":"text2particle","ip":"127.0.0.1","status":"error","detail":"Call to undefined function imagecreatetruecolor()","size":0}
